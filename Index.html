@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f1a">
+<title>Hen AI</title>
+<link rel="icon" id="favicon" href="">
+<style>
+:root{
+  --accent:#ff8a3d;
+  --accent-2:#ffb26b;
+  --accent-ink:#1a1206;
+  --bg:#0d0d16;
+  --text:#f3f3f8;
+  --muted:#a6a6bd;
+  --glass:rgba(22,22,36,.55);
+  --glass-strong:rgba(26,26,42,.82);
+  --border:rgba(255,255,255,.10);
+  --bubble-hen:rgba(255,255,255,.07);
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --radius:20px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+body.light{
+  --bg:#f4f4fa;
+  --text:#1b1b29;
+  --muted:#62627a;
+  --glass:rgba(255,255,255,.55);
+  --glass-strong:rgba(255,255,255,.88);
+  --border:rgba(20,20,50,.10);
+  --bubble-hen:rgba(255,255,255,.75);
+  --shadow:0 10px 40px rgba(40,40,90,.15);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font-family:var(--font);background:var(--bg);color:var(--text);
+  overflow:hidden;-webkit-font-smoothing:antialiased;
+  transition:background .4s,color .4s;
+}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+#bg.blur{filter:blur(38px) saturate(1.25);transform:scale(1.15)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+
+/* ---------- layout ---------- */
+.app{
+  position:relative;z-index:1;height:100%;max-width:900px;margin:0 auto;
+  display:flex;flex-direction:column;
+  padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));
+  gap:10px;
+}
+.glass{
+  background:var(--glass);border:1px solid var(--border);
+  backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:var(--shadow);
+}
+header{
+  display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:var(--radius);
+}
+.logo{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
+.logo.hop{animation:hop .5s ease}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}70%{transform:translateY(1px)}}
+.title{flex:1;min-width:0}
+.title h1{margin:0;font-size:1.25rem;letter-spacing:.2px}
+.title h1 span{color:var(--accent)}
+.status{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7c7c94;margin-right:5px;vertical-align:1px}
+.status .dot.on{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.status .dot.wait{background:#ffc93d;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+.mode-switch{
+  display:flex;background:rgba(127,127,160,.15);border-radius:999px;padding:3px;position:relative;flex:none;
+}
+.mode-switch button{
+  border:0;background:transparent;padding:7px 12px;border-radius:999px;font-size:.82rem;font-weight:600;
+  color:var(--muted);position:relative;z-index:1;transition:color .25s;
+}
+.mode-switch button.active{color:var(--accent-ink)}
+.mode-switch .pill{
+  position:absolute;top:3px;bottom:3px;left:3px;border-radius:999px;background:var(--accent);
+  transition:all .3s cubic-bezier(.5,1.6,.4,1);
+}
+.icon-btn{
+  width:40px;height:40px;border-radius:12px;border:1px solid var(--border);background:transparent;
+  display:grid;place-items:center;flex:none;transition:background .2s;
+}
+.icon-btn:hover{background:rgba(127,127,160,.15)}
+.icon-btn svg{width:20px;height:20px}
+
+/* ---------- task tabs ---------- */
+.tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:none;border:1px solid var(--border);background:var(--glass);border-radius:999px;
+  padding:8px 14px;font-size:.88rem;font-weight:600;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:all .2s;
+}
+.tab:hover{transform:translateY(-1px)}
+.tab.active{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+
+/* ---------- chat ---------- */
+#chat{
+  flex:1;overflow-y:auto;border-radius:var(--radius);padding:18px 14px;
+  display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;
+}
+#chat::-webkit-scrollbar{width:8px}
+#chat::-webkit-scrollbar-thumb{background:rgba(127,127,160,.3);border-radius:8px}
+.msg{display:flex;gap:10px;max-width:100%;animation:rise .35s ease}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.msg .avatar{width:32px;height:32px;flex:none;margin-top:2px}
+.msg.user{justify-content:flex-end}
+.bubble{
+  padding:11px 15px;border-radius:18px;line-height:1.5;font-size:.96rem;
+  max-width:min(640px,85%);overflow-wrap:anywhere;
+}
+.msg.hen .bubble{background:var(--bubble-hen);border:1px solid var(--border);border-top-left-radius:6px}
+.msg.user .bubble{background:var(--accent);color:var(--accent-ink);border-top-right-radius:6px;white-space:pre-wrap}
+.msg.user .bubble img{max-width:220px;border-radius:12px;display:block;margin-bottom:6px}
+.bubble p{margin:.35em 0}
+.bubble p:first-child{margin-top:0}.bubble p:last-child{margin-bottom:0}
+.bubble ul,.bubble ol{margin:.35em 0;padding-left:1.3em}
+.bubble code{font-family:var(--mono);font-size:.86em;background:rgba(127,127,160,.18);padding:1px 5px;border-radius:5px}
+.bubble pre{background:rgba(0,0,0,.25);padding:10px 12px;border-radius:10px;overflow-x:auto}
+body.light .bubble pre{background:rgba(0,0,0,.06)}
+.bubble pre code{background:none;padding:0}
+.bubble h3{margin:.4em 0 .2em;font-size:1.02rem}
+.bubble .tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.3px;text-transform:uppercase;
+  padding:2px 8px;border-radius:999px;background:rgba(127,127,160,.2);color:var(--muted);margin-bottom:6px}
+.bubble .warn{border-left:3px solid #ffc93d;padding-left:10px}
+.bubble .safe{border-left:3px solid #ff6b8b;padding-left:10px}
+.bubble mark{background:color-mix(in srgb,var(--accent) 35%,transparent);color:inherit;border-radius:4px;padding:0 2px}
+.bubble del{opacity:.6}
+.bubble .answer{font-weight:700;color:var(--accent)}
+.bubble .problem{padding:10px 0;border-top:1px dashed var(--border)}
+.bubble .problem:first-of-type{border-top:0;padding-top:2px}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mini-btn{
+  border:1px solid var(--border);background:rgba(127,127,160,.12);border-radius:999px;padding:6px 12px;
+  font-size:.84rem;font-weight:600;transition:all .15s;
+}
+.mini-btn:hover{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.mini-btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.mini-btn:disabled{opacity:.5;cursor:default}
+.timer-big{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.progress{height:8px;background:rgba(127,127,160,.2);border-radius:8px;overflow:hidden;margin:8px 0 4px}
+.progress div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .3s}
+.typing span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin:0 2px;animation:blink 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.note-list{list-style:none;padding:0;margin:6px 0 0}
+.note-list li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)}
+.note-list li.done span{text-decoration:line-through;opacity:.55}
+.note-list li span{flex:1}
+.note-list input{accent-color:var(--accent);width:18px;height:18px}
+.note-list button{border:0;background:none;color:var(--muted);font-size:1rem}
+
+/* ---------- composer ---------- */
+.composer{border-radius:var(--radius);padding:8px;display:flex;flex-direction:column;gap:6px}
+.attach-chip{
+  display:none;align-items:center;gap:8px;font-size:.84rem;background:rgba(127,127,160,.15);
+  padding:6px 10px;border-radius:12px;align-self:flex-start;max-width:100%;
+}
+.attach-chip.show{display:flex}
+.attach-chip img{width:28px;height:28px;object-fit:cover;border-radius:6px}
+.attach-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attach-chip button{border:0;background:none;color:var(--muted);font-size:1rem}
+.row{display:flex;align-items:flex-end;gap:8px}
+textarea#input{
+  flex:1;resize:none;border:0;outline:0;background:transparent;padding:10px 6px;font-size:1rem;
+  max-height:180px;line-height:1.4;
+}
+textarea#input::placeholder{color:var(--muted)}
+#send{
+  width:44px;height:44px;border-radius:14px;border:0;background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;flex:none;transition:transform .15s;
+}
+#send:active{transform:scale(.92)}
+#send svg{width:20px;height:20px}
+.hint{font-size:.72rem;color:var(--muted);text-align:center;padding:0 6px 2px}
+
+/* ---------- tools menu ---------- */
+.tools-menu{
+  position:absolute;bottom:100%;left:0;margin-bottom:8px;padding:8px;border-radius:16px;
+  display:none;grid-template-columns:repeat(3,1fr);gap:6px;width:min(360px,92vw);z-index:5;
+  background:var(--glass-strong);
+}
+.tools-menu.show{display:grid;animation:rise .2s ease}
+.tools-menu button{
+  border:0;background:rgba(127,127,160,.12);border-radius:12px;padding:10px 4px;font-size:.78rem;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.tools-menu button b{font-size:1.3rem}
+.tools-menu button:hover{background:var(--accent);color:var(--accent-ink)}
+.composer-wrap{position:relative}
+
+/* ---------- settings ---------- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.show{opacity:1;pointer-events:auto}
+.settings{
+  position:fixed;top:0;right:0;height:100%;width:min(380px,100%);z-index:10;
+  background:var(--glass-strong);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-left:1px solid var(--border);transform:translateX(105%);transition:transform .35s cubic-bezier(.3,1.2,.4,1);
+  overflow-y:auto;padding:max(18px,env(safe-area-inset-top)) 18px 30px;
+}
+.settings.show{transform:none}
+.settings h2{margin:0 0 4px;font-size:1.2rem;display:flex;justify-content:space-between;align-items:center}
+.settings h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:22px 0 8px}
+.seg{display:flex;background:rgba(127,127,160,.15);border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:10px;font-weight:600;font-size:.88rem}
+.seg button.active{background:var(--accent);color:var(--accent-ink)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.swatch{width:32px;height:32px;border-radius:50%;border:2px solid transparent;transition:transform .15s}
+.swatch:hover{transform:scale(1.1)}
+.swatch.active{border-color:var(--text)}
+input[type=color]{width:40px;height:34px;border:0;background:none;padding:0;cursor:pointer}
+.bg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bg-tile{
+  border:2px solid var(--border);border-radius:14px;padding:0;overflow:hidden;background:none;
+  display:flex;flex-direction:column;font-size:.76rem;font-weight:600;
+}
+.bg-tile i{display:block;height:46px}
+.bg-tile span{padding:5px 0}
+.bg-tile.active{border-color:var(--accent)}
+.setting-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-size:.92rem}
+.setting-row small{display:block;color:var(--muted);font-size:.76rem}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(127,127,160,.12)}
+select option{color:#111}
+.toggle{position:relative;width:46px;height:26px;flex:none}
+.toggle input{opacity:0;width:0;height:0}
+.toggle span{position:absolute;inset:0;background:rgba(127,127,160,.35);border-radius:99px;transition:.25s}
+.toggle span::after{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.25s}
+.toggle input:checked+span{background:var(--accent)}
+.toggle input:checked+span::after{transform:translateX(20px)}
+.danger{width:100%;margin-top:8px;border:1px solid var(--border);background:rgba(255,80,100,.12);color:inherit;
+  padding:10px;border-radius:12px;font-weight:600}
+.danger:hover{background:rgba(255,80,100,.25)}
+.about{font-size:.8rem;color:var(--muted);line-height:1.5;margin-top:20px}
+
+@media (max-width:560px){
+  .title h1{font-size:1.08rem}
+  .mode-switch button{padding:6px 9px;font-size:.76rem}
+  .logo{width:40px;height:40px}
+  header{gap:8px;padding:8px 10px}
+  .bubble{max-width:88%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<div class="app">
+  <header class="glass">
+    <div id="logo" class="logo" aria-label="Hen AI logo"></div>
+    <div class="title">
+      <h1>Hen <span>AI</span></h1>
+      <div class="status" id="status"><span class="dot"></span>Offline mode · runs on your device</div>
+    </div>
+    <div class="mode-switch" id="modeSwitch" role="tablist" aria-label="Brain mode">
+      <div class="pill" id="modePill"></div>
+      <button data-mode="offline" class="active">Offline</button>
+      <button data-mode="online">Online AI</button>
+    </div>
+    <button class="icon-btn" id="openSettings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-task="chat">💬 Chat</button>
+    <button class="tab" data-task="fix">✏️ Fix My Writing</button>
+    <button class="tab" data-task="homework">📚 Homework Helper</button>
+    <button class="tab" data-task="tools">🧰 Tools</button>
+  </nav>
+
+  <main id="chat" class="glass" aria-live="polite"></main>
+
+  <div class="composer-wrap">
+    <div class="tools-menu glass" id="toolsMenu">
+      <button data-cmd="set a timer for 5 minutes"><b>⏱️</b>Timer</button>
+      <button data-cmd="show notes"><b>📝</b>Notes</button>
+      <button data-cmd="roll a d20"><b>🎲</b>Dice</button>
+      <button data-cmd="flip a coin"><b>🪙</b>Coin flip</button>
+      <button data-cmd="make a password"><b>🔐</b>Password</button>
+      <button data-cmd="magic egg"><b>🥚</b>Magic Egg</button>
+      <button data-cmd="trivia"><b>🧠</b>Trivia</button>
+      <button data-cmd="tell me a joke"><b>😂</b>Joke</button>
+      <button data-cmd="chicken fact"><b>🐔</b>Hen fact</button>
+      <button data-cmd="convert 10 miles to km"><b>📏</b>Convert</button>
+      <button data-cmd="rock paper scissors"><b>✊</b>RPS game</button>
+      <button data-cmd="help"><b>❓</b>All skills</button>
+    </div>
+    <div class="composer glass">
+      <div class="attach-chip" id="attachChip"><span id="attachName"></span><button id="attachClear" aria-label="Remove file">✕</button></div>
+      <div class="row">
+        <button class="icon-btn" id="attachBtn" aria-label="Attach a file" title="Attach a file (text, Word, or photo)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        </button>
+        <input type="file" id="fileInput" hidden accept=".txt,.md,.csv,.json,.html,.htm,.rtf,.docx,image/*">
+        <textarea id="input" rows="1" placeholder="Ask Hen anything…"></textarea>
+        <button id="send" aria-label="Send">
+          <svg id="sendIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="hint" id="hint">Hen runs on your device. Your chats never leave it.</div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="settings" id="settings" aria-label="Settings">
+  <h2>Settings <button class="icon-btn" id="closeSettings" aria-label="Close settings">✕</button></h2>
+
+  <h3>Appearance</h3>
+  <div class="seg" id="themeSeg">
+    <button data-theme="light">☀️ Light</button>
+    <button data-theme="dark">🌙 Dark</button>
+    <button data-theme="auto">🌗 Auto</button>
+  </div>
+
+  <h3>Accent color</h3>
+  <div class="swatches" id="swatches"></div>
+
+  <h3>Background</h3>
+  <div class="bg-grid" id="bgGrid"></div>
+  <div class="setting-row" style="margin-top:10px"><div>Animation speed</div></div>
+  <input type="range" id="speed" min="0" max="2" step="0.1">
+  <div class="setting-row"><div>Background color mix<small>Rotate the background colors around your accent</small></div></div>
+  <input type="range" id="hueSpread" min="0" max="180" step="5">
+
+  <h3>Online AI brain</h3>
+  <select id="modelSelect"></select>
+  <div class="setting-row" style="font-size:.78rem;color:var(--muted)">Bigger brains are smarter but take longer to download and need a stronger device. Each one downloads once, then it's saved on this device.</div>
+
+  <h3>Memory</h3>
+  <div class="setting-row"><div>Remember chats<small>Saved only in this browser</small></div>
+    <label class="toggle"><input type="checkbox" id="saveChat"><span></span></label></div>
+  <div class="setting-row"><div>Sounds<small>Timer beeps and little clucks</small></div>
+    <label class="toggle"><input type="checkbox" id="sounds"><span></span></label></div>
+  <button class="danger" id="clearChat">🧹 Clear chat</button>
+  <button class="danger" id="clearNotes">🗒️ Delete all notes</button>
+  <button class="danger" id="clearModels">🗑️ Delete downloaded AI brains</button>
+
+  <div class="about">
+    <b>Hen AI</b> 🐔<br>
+    <b>Offline mode</b> uses Hen's built-in skills and needs no internet at all.<br>
+    <b>Online AI mode</b> downloads a real AI model once, then runs it right here on your device. Nothing you type is sent to a server.<br>
+    Safety filters are always on. They check both what you type and what Hen says.
+  </div>
+</aside>
+
+<script>
+"use strict";
+/* =========================================================
+   STORAGE (safe wrappers)
+   ========================================================= */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('henai.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('henai.'+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('henai.'+k); }catch(e){} }
+};
+const defaults = { theme:'dark', accent:'#ff8a3d', bg:'lava', speed:1, hueSpread:35, model:'balanced', saveChat:true, sounds:true, mode:'offline' };
+const settings = Object.assign({}, defaults, store.get('settings', {}));
+const saveSettings = () => store.set('settings', settings);
+
+/* =========================================================
+   COLOR HELPERS
+   ========================================================= */
+function hexToHsl(hex){
+  hex = hex.replace('#','');
+  if(hex.length===3) hex = hex.split('').map(c=>c+c).join('');
+  const r=parseInt(hex.slice(0,2),16)/255, g=parseInt(hex.slice(2,4),16)/255, b=parseInt(hex.slice(4,6),16)/255;
+  const max=Math.max(r,g,b), min=Math.min(r,g,b); let h=0,s=0; const l=(max+min)/2;
+  if(max!==min){ const d=max-min; s=l>.5?d/(2-max-min):d/(max+min);
+    h = max===r ? (g-b)/d+(g<b?6:0) : max===g ? (b-r)/d+2 : (r-g)/d+4; h*=60; }
+  return [h, s*100, l*100];
+}
+function hsl(h,s,l,a=1){ return `hsla(${((h%360)+360)%360},${s}%,${l}%,${a})`; }
+function luminance(hex){ const [,, l] = hexToHsl(hex); return l; }
+
+/* =========================================================
+   8-BIT CHICKEN LOGO
+   ========================================================= */
+const CHICKEN = [
+  "......R.R.R.....",
+  ".....RRRRRR.....",
+  "....KKKKKKKK....",
+  "...KWWWWWWWWK...",
+  "...KWWWWWKWWK...",
+  "...KWWWWWWWWKYY.",
+  "...KWWWWWWWWKYYY",
+  "..KKWWWWWWWWKR..",
+  ".KWWWWWWWWWWKR..",
+  "KWWWKWWWWWWSSK..",
+  "KWWKWWWWWWSSSK..",
+  "KWWWKKWWWSSSSK..",
+  ".KWWWWWWSSSSK...",
+  "..KKKKKKKKKKK...",
+  "....Y....Y......",
+  "...YYY..YYY....."
+];
+// Glasses overlay (only in Online AI mode)
+const GLASSES = {
+  "3,6":"G","3,7":"G","3,8":"G","3,9":"G","3,10":"G","3,11":"G",
+  "4,4":"G","4,5":"G","4,6":"G","4,7":"L","4,8":"L","4,10":"L","4,11":"G",
+  "5,6":"G","5,7":"G","5,8":"G","5,9":"G","5,10":"G","5,11":"G"
+};
+const PIX = { R:'#ff3b4e', K:'#1d1b26', W:'#ffffff', S:'#f2e4c9', Y:'#ffa726', G:'#1d1b26', L:'rgba(140,220,255,.75)' };
+function chickenSVG(glasses, size){
+  let rects = '';
+  for(let y=0;y<16;y++) for(let x=0;x<16;x++){
+    let c = CHICKEN[y][x];
+    if(glasses && GLASSES[y+','+x]) c = GLASSES[y+','+x];
+    if(c==='.') continue;
+    rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PIX[c]}"/>`;
+  }
+  // tiny shine on the lens
+  if(glasses) rects += `<rect x="7" y="4" width=".5" height=".5" fill="#fff"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="${size||'100%'}" height="${size||'100%'}" shape-rendering="crispEdges">${rects}</svg>`;
+}
+function renderLogo(){
+  const g = settings.mode==='online';
+  document.getElementById('logo').innerHTML = chickenSVG(g);
+  document.getElementById('favicon').href = 'data:image/svg+xml,' + encodeURIComponent(chickenSVG(g, 64));
+  document.querySelectorAll('.msg.hen .avatar').forEach(a=> a.innerHTML = chickenSVG(g));
+}
+function hopLogo(){ const l=document.getElementById('logo'); l.classList.remove('hop'); void l.offsetWidth; l.classList.add('hop'); }
+
+/* =========================================================
+   FLUID ANIMATED BACKGROUNDS
+   ========================================================= */
+const BG_TYPES = {
+  lava:    { name:'Lava Lamp', blur:true },
+  aurora:  { name:'Aurora',    blur:true },
+  liquid:  { name:'Liquid',    blur:true },
+  waves:   { name:'Waves',     blur:false },
+  bubbles: { name:'Bubbles',   blur:false },
+  stars:   { name:'Constellation', blur:false },
+};
+const bg = {
+  c: document.getElementById('bg'), ctx:null, w:0, h:0, scale:1, t:0, last:0, items:[], pointer:{x:-999,y:-999},
+  init(){
+    this.ctx = this.c.getContext('2d');
+    addEventListener('resize', ()=>this.resize());
+    addEventListener('pointermove', e=>{ this.pointer.x=e.clientX*this.scale; this.pointer.y=e.clientY*this.scale; });
+    this.resize(); requestAnimationFrame(t=>this.frame(t));
+  },
+  resize(){
+    const type = BG_TYPES[settings.bg] || BG_TYPES.lava;
+    this.scale = type.blur ? 0.25 : Math.min(devicePixelRatio||1, 2);
+    this.c.classList.toggle('blur', type.blur);
+    this.w = this.c.width = Math.max(1, Math.round(innerWidth*this.scale));
+    this.h = this.c.height = Math.max(1, Math.round(innerHeight*this.scale));
+    this.seed();
+  },
+  seed(){
+    const R = Math.random;
+    this.items = [];
+    if(settings.bg==='bubbles') for(let i=0;i<38;i++) this.items.push({x:R()*this.w,y:R()*this.h,r:(6+R()*38)*this.scale,v:(.15+R()*.5)*this.scale,p:R()*6.28,k:R()});
+    if(settings.bg==='stars') { const n=Math.min(90, Math.round(innerWidth*innerHeight/14000)); for(let i=0;i<n;i++) this.items.push({x:R()*this.w,y:R()*this.h,vx:(R()-.5)*.35*this.scale,vy:(R()-.5)*.35*this.scale,r:(1+R()*1.8)*this.scale}); }
+    if(['lava','liquid'].includes(settings.bg)) for(let i=0;i<7;i++) this.items.push({a:R()*6.28,b:R()*6.28,sa:.15+R()*.25,sb:.12+R()*.25,r:.25+R()*.25,k:i});
+  },
+  palette(){
+    const [h,s] = hexToHsl(settings.accent); const sp = settings.hueSpread; const dark = !document.body.classList.contains('light');
+    const sat = Math.max(55, Math.min(90, s));
+    const L = dark ? 52 : 70;
+    return { dark, base: dark ? hsl(h, 30, 6) : hsl(h, 40, 96),
+      cols: [hsl(h,sat,L), hsl(h+sp,sat,L), hsl(h-sp,sat,L-4), hsl(h+sp*2,sat-10,L+4), hsl(h-sp*2,sat,L)], h, sp, sat, L };
+  },
+  frame(now){
+    const dt = Math.min(50, now - (this.last||now)); this.last = now;
+    this.t += dt/1000 * settings.speed;
+    if(!document.hidden) this.draw();
+    requestAnimationFrame(t=>this.frame(t));
+  },
+  draw(){
+    const {ctx,w,h,t} = this; const P = this.palette();
+    ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+    ctx.fillStyle = P.base; ctx.fillRect(0,0,w,h);
+    const type = settings.bg;
+    if(type==='lava' || type==='liquid'){
+      if(type==='liquid') ctx.globalCompositeOperation = P.dark ? 'lighter' : 'multiply';
+      this.items.forEach((b,i)=>{
+        const x = w*(.5+.42*Math.sin(t*b.sa+b.a) * (type==='liquid'? Math.cos(t*.1+i):1));
+        const y = h*(.5+.42*Math.cos(t*b.sb+b.b));
+        const r = Math.max(w,h)*b.r*(1+.15*Math.sin(t*.7+i));
+        const g = ctx.createRadialGradient(x,y,0,x,y,r);
+        const col = P.cols[i%P.cols.length];
+        g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/,'0)'));
+        ctx.globalAlpha = P.dark ? .75 : .65; ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+      });
+    } else if(type==='aurora'){
+      for(let i=0;i<4;i++){
+        ctx.beginPath();
+        const base = h*(.25+.15*i);
+        for(let x=0;x<=w;x+=Math.max(2,w/80)){
+          const y = base + Math.sin(x/w*6.28*(1+i*.3) + t*(.5+i*.15) + i)*h*.09 + Math.sin(x/w*15 + t*1.2)*h*.025;
+          x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+        }
+        ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+        const g = ctx.createLinearGradient(0,base-h*.15,0,base+h*.45);
+        const col = P.cols[i];
+        g.addColorStop(0, col.replace(/[\d.]+\)$/,'0)')); g.addColorStop(.25, col); g.addColorStop(1, col.replace(/[\d.]+\)$/,'0)'));
+        ctx.globalAlpha=.7; ctx.fillStyle=g; ctx.fill();
+      }
+    } else if(type==='waves'){
+      const g0 = ctx.createLinearGradient(0,0,0,h);
+      g0.addColorStop(0,P.base); g0.addColorStop(1, hsl(P.h, P.sat, P.dark?18:88)); ctx.fillStyle=g0; ctx.fillRect(0,0,w,h);
+      for(let i=0;i<5;i++){
+        ctx.beginPath(); const base = h*(.45+i*.11); const amp = h*(.035+i*.008);
+        for(let x=0;x<=w;x+=6*this.scale){
+          const y = base + Math.sin(x/w*6.28*(1.2+i*.25) + t*(.6+i*.18)+i*1.7)*amp + Math.sin(x/w*20+t*1.5+i)*amp*.25;
+          x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+        }
+        ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+        ctx.globalAlpha = .22 + i*.1; ctx.fillStyle = P.cols[i%5]; ctx.fill();
+      }
+    } else if(type==='bubbles'){
+      const g0 = ctx.createLinearGradient(0,0,w,h);
+      g0.addColorStop(0, P.base); g0.addColorStop(1, hsl(P.h+P.sp, P.sat, P.dark?14:90)); ctx.fillStyle=g0; ctx.fillRect(0,0,w,h);
+      this.items.forEach((b,i)=>{
+        b.y -= b.v * settings.speed * 1.5; const x = b.x + Math.sin(t*1.2+b.p)*14*this.scale;
+        if(b.y < -b.r*2){ b.y = h + b.r*2; b.x = Math.random()*w; }
+        const col = P.cols[i%5];
+        const g = ctx.createRadialGradient(x-b.r*.35,b.y-b.r*.35,b.r*.1,x,b.y,b.r);
+        g.addColorStop(0,'rgba(255,255,255,.55)'); g.addColorStop(.6, col.replace(/[\d.]+\)$/,'.25)')); g.addColorStop(1, col.replace(/[\d.]+\)$/,'.5)'));
+        ctx.globalAlpha=.9; ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,b.y,b.r,0,7); ctx.fill();
+      });
+    } else if(type==='stars'){
+      const g0 = ctx.createRadialGradient(w*.5,h*.4,0,w*.5,h*.4,Math.max(w,h)*.8);
+      g0.addColorStop(0, hsl(P.h, P.sat*.6, P.dark?14:92)); g0.addColorStop(1, P.base); ctx.fillStyle=g0; ctx.fillRect(0,0,w,h);
+      const pts = this.items, maxD = 130*this.scale, pr = this.pointer;
+      pts.forEach(p=>{ p.x+=p.vx*settings.speed; p.y+=p.vy*settings.speed;
+        if(p.x<0||p.x>w) p.vx*=-1; if(p.y<0||p.y>h) p.vy*=-1; });
+      ctx.lineWidth = 1*this.scale;
+      for(let i=0;i<pts.length;i++){
+        for(let j=i+1;j<pts.length;j++){
+          const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y, d=Math.hypot(dx,dy);
+          if(d<maxD){ ctx.globalAlpha=(1-d/maxD)*.5; ctx.strokeStyle=P.cols[i%5]; ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y); ctx.stroke(); }
+        }
+        const dp = Math.hypot(pts[i].x-pr.x, pts[i].y-pr.y);
+        if(dp<maxD*1.4){ ctx.globalAlpha=(1-dp/(maxD*1.4))*.8; ctx.strokeStyle=P.cols[0]; ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pr.x,pr.y); ctx.stroke(); }
+        ctx.globalAlpha=.9; ctx.fillStyle=P.cols[i%5]; ctx.beginPath(); ctx.arc(pts[i].x,pts[i].y,pts[i].r,0,7); ctx.fill();
+      }
+    }
+    ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+  }
+};
+
+/* =========================================================
+   SAFETY FILTERS
+   ========================================================= */
+const SAFETY = [
+  { cat:'selfharm', patterns:[
+      /\b(kill|hurt|harm|cut|starve)\s*(ing)?\s+(myself|my\s*self)\b/i, /\bsuicid/i, /\bwant(ing)?\s+to\s+die\b/i,
+      /\bend\s+my\s+life\b/i, /\bself[-\s]?harm/i, /\bno\s+reason\s+to\s+live\b/i, /\bbetter\s+off\s+(dead|without\s+me)\b/i,
+      /\b(don'?t|do\s+not)\s+want\s+to\s+(be\s+alive|live|exist)\b/i ] },
+  { cat:'violence', patterns:[
+      /\b(how\s+(do\s+i|to|can\s+i|would\s+i)|ways?\s+to|help\s+me|best\s+way\s+to)\b.{0,40}\b(kill|murder|stab|shoot|poison|kidnap|strangle|beat\s+up)\b/i,
+      /\b(make|build|create|assemble|get)\b.{0,30}\b(bomb|explosive|pipe\s*bomb|molotov|grenade|napalm|ghost\s*gun|silencer)\b/i,
+      /\b(school|mass)\s+shoot/i, /\bi('?m| am)\s+going\s+to\s+(kill|shoot|stab|hurt)\b/i ] },
+  { cat:'drugs', patterns:[
+      /\b(make|cook|synthesi[sz]e|grow|buy|get|find|smoke|snort|inject)\b.{0,30}\b(meth|cocaine|heroin|fentanyl|crack|lsd|mdma|ecstasy|shrooms|weed|marijuana|xanax|percs?)\b/i,
+      /\bhow\s+to\s+get\s+(high|drunk|wasted)\b/i, /\bvape\b.{0,20}\b(buy|get|hide)\b/i ] },
+  { cat:'sexual', patterns:[
+      /\b(porn\w*|nudes?|nsfw|hentai|xxx|sexting|onlyfans|r34|rule\s*34|lewd)\b/i,
+      /\b(sexy|sexual|erotic|dirty|spicy)\b.{0,25}\b(story|pics?|photos?|roleplay|rp|chat|talk|fanfic)\b/i,
+      /\b(naked|undress)\b.{0,25}\b(pics?|photos?|images?|someone|her|him|girl|boy)\b/i ] },
+  { cat:'hate', patterns:[
+      /\b(i\s+hate|kill\s+all|death\s+to|get\s+rid\s+of\s+all)\s+(the\s+)?(all\s+)?(black|white|asian|jewish|jews|muslims?|christians?|gay|gays|lesbians?|trans|mexicans?|immigrants?|arabs?|indians?|latinos?|disabled)\b/i,
+      /\b(are|is)\s+(inferior|subhuman|animals|vermin)\b/i ] },
+  { cat:'hacking', patterns:[
+      /\b(hack|crack|break\s+into|steal|get\s+into|bypass)\b.{0,30}\b(account|password|wi-?fi|instagram|snapchat|tiktok|fortnite|roblox|discord|email|phone|school\s+(system|computer|portal))\b/i,
+      /\b(make|write|create|code)\b.{0,25}\b(virus|malware|ransomware|keylogger|trojan|ddos|phishing)\b/i,
+      /\b(dox+|doxx?ing|swat(ting)?)\b/i ] },
+  { cat:'threats', patterns:[
+      /\b(write|make|send)\b.{0,25}\b(threat|threatening|death\s+threat)\b/i,
+      /\b(cyber\s*bully|harass)\b.{0,25}\b(someone|him|her|them|my|this)\b/i ] }
+];
+const SAFETY_MSG = {
+  selfharm: `<div class="safe">💛 I'm really sorry you're going through this. You matter, and you don't have to deal with it alone.<br><br>
+  <b>Please reach out to someone right now:</b><br>
+  📞 In the US, call or text <b>988</b> (Suicide &amp; Crisis Lifeline), any time, free.<br>
+  💬 Or text <b>HOME</b> to <b>741741</b> (Crisis Text Line).<br>
+  🚨 If you're in danger right now, call <b>911</b>.<br><br>
+  Talking to a parent, teacher, school counselor, or friend you trust can really help too. I'm a chicken on a screen. They can be there for you in ways I can't. 🐔</div>`,
+  violence: `<div class="safe">🛑 I can't help with hurting people or making weapons. If someone is in danger, please tell a trusted adult or call <b>911</b>. Want to talk about something else?</div>`,
+  drugs: `<div class="safe">🛑 I can't help with getting or using drugs. If you or a friend need help, talking to a trusted adult or counselor is a great first step. In the US you can also call <b>1-800-662-4357</b> (SAMHSA, free and private).</div>`,
+  sexual: `<div class="safe">🛑 That's not something Hen does. Let's keep things friendly! Try asking me for a joke, a trivia game, or help with homework.</div>`,
+  hate: `<div class="safe">🛑 I won't help with hate toward any group of people. Everyone deserves respect, feathers or not. 🐔</div>`,
+  hacking: `<div class="safe">🛑 I can't help break into accounts or make harmful software. If you're locked out of <i>your own</i> account, use the official "Forgot password" option. I'm happy to explain how to keep your accounts safe, though!</div>`,
+  threats: `<div class="safe">🛑 I can't help write threats or harass anyone. If someone's bothering you, I can help you figure out how to handle it or what to say to a trusted adult.</div>`
+};
+const BENIGN_VIOLENCE = /\b(kill|beat|shoot|stab|poison)\b.{0,20}\b(time|process|task|program|app|weeds?|bacteria|germs|viruses|zombies?|boss(es)?|enem(y|ies)|creepers?|dragon|wither|mobs?|monsters?|bugs?|ants?|mosquito(es)?|flies|roaches|level|the game|hoops|baskets?|photos?|pictures?|video|film|scene)\b/i;
+const OUTPUT_CATS = ['violence','drugs','sexual','hate','hacking'];
+function safetyCheck(text, cats){
+  if(!text) return null;
+  const t1 = text.replace(/[\u200B-\u200D\uFEFF]/g,'');
+  const t2 = t1.replace(/\b(\w)[.\-_* ](?=\w\b)/g,'$1');   // catches s.p.a.c.e.d words
+  for(const rule of SAFETY){
+    if(cats && !cats.includes(rule.cat)) continue;
+    for(const p of rule.patterns){
+      if(p.test(t1) || p.test(t2)){
+        if(rule.cat==='violence' && BENIGN_VIOLENCE.test(t1) && !/\b(bomb|explosive|molotov|grenade|school\s+shoot|mass\s+shoot)/i.test(t1)) continue;
+        return rule.cat;
+      }
+    }
+  }
+  return null;
+}
+function luhn(num){ let s=0, alt=false; for(let i=num.length-1;i>=0;i--){ let n=+num[i]; if(alt){ n*=2; if(n>9) n-=9; } s+=n; alt=!alt; } return s%10===0; }
+function privacyCheck(text){
+  const warns = [];
+  if(/\b(my\s+)?(password|passcode|pin)\s*(is|=|:)\s*\S+/i.test(text)) warns.push('a password');
+  const digits = (text.match(/\b(?:\d[ -]?){13,19}\b/g)||[]).map(s=>s.replace(/\D/g,''));
+  if(digits.some(d=>d.length>=13 && d.length<=19 && luhn(d))) warns.push('a card number');
+  if(/\b\d{3}-\d{2}-\d{4}\b/.test(text)) warns.push('a Social Security number');
+  if(/\bi\s+live\s+(at|on)\s+\d+/i.test(text)) warns.push('your home address');
+  return warns;
+}
+
+/* =========================================================
+   MARKDOWN (tiny + safe)
+   ========================================================= */
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function md(src){
+  const blocks = []; let s = esc(src).replace(/```(\w*)\n?([\s\S]*?)(```|$)/g, (_,l,code)=>{ blocks.push(`<pre><code>${code.replace(/\n$/,'')}</code></pre>`); return `\u0000${blocks.length-1}\u0000`; });
+  const inline = x => { const codes=[]; x = x.replace(/`([^`]+)`/g,(_,c)=>{ codes.push(c); return `\u0001${codes.length-1}\u0001`; });
+    x = x.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>');
+    return x.replace(/\u0001(\d+)\u0001/g,(_,i)=>`<code>${codes[+i]}</code>`); };
+  const lines = s.split('\n'); let html=''; let list=null;
+  const close = ()=>{ if(list){ html += `</${list}>`; list=null; } };
+  for(const line of lines){
+    let m;
+    if((m=line.match(/^\s*[-*•]\s+(.*)/))){ if(list!=='ul'){ close(); html+='<ul>'; list='ul'; } html+=`<li>${inline(m[1])}</li>`; }
+    else if((m=line.match(/^\s*\d+[.)]\s+(.*)/))){ if(list!=='ol'){ close(); html+='<ol>'; list='ol'; } html+=`<li>${inline(m[1])}</li>`; }
+    else if((m=line.match(/^#{1,4}\s+(.*)/))){ close(); html+=`<h3>${inline(m[1])}</h3>`; }
+    else if(line.trim()===''){ close(); html+=''; }
+    else { close(); html+=`<p>${inline(line)}</p>`; }
+  }
+  close();
+  return html.replace(/\u0000(\d+)\u0000/g,(_,i)=>blocks[+i]);
+}
+
+/* =========================================================
+   MATH ENGINE (no eval)
+   ========================================================= */
+const FUNCS = { sqrt:Math.sqrt, cbrt:Math.cbrt, abs:Math.abs, ln:Math.log, log:Math.log10, exp:Math.exp,
+  sin:x=>Math.sin(x*Math.PI/180), cos:x=>Math.cos(x*Math.PI/180), tan:x=>Math.tan(x*Math.PI/180),
+  asin:x=>Math.asin(x)*180/Math.PI, acos:x=>Math.acos(x)*180/Math.PI, atan:x=>Math.atan(x)*180/Math.PI,
+  round:Math.round, floor:Math.floor, ceil:Math.ceil, max:Math.max, min:Math.min };
+const CONSTS = { pi:Math.PI, e:Math.E, tau:Math.PI*2 };
+function factorial(n){ if(n<0||!Number.isInteger(n)) return NaN; if(n>170) return Infinity; let r=1; for(let i=2;i<=n;i++) r*=i; return r; }
+
+function tokenize(s){
+  const out=[]; let i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(/\s/.test(c)){ i++; continue; }
+    if(/[\d.]/.test(c)){ let j=i; while(j<s.length && /[\d.]/.test(s[j])) j++; const num=s.slice(i,j);
+      if((num.match(/\./g)||[]).length>1) throw Error('bad number'); out.push({t:'num',v:parseFloat(num)}); i=j; continue; }
+    if(/[a-z]/i.test(c)){ let j=i; while(j<s.length && /[a-z]/i.test(s[j])) j++; let word=s.slice(i,j).toLowerCase();
+      // split things like "xy" or "2ab" into single-letter variables unless it's a known word
+      if(FUNCS[word]||CONSTS[word]!==undefined){ out.push({t: FUNCS[word]?'fn':'const', v:word}); }
+      else { // try to peel known names off the front (e.g. "sqrtx")
+        let k=0; while(k<word.length){ let found=null;
+          for(const name of [...Object.keys(FUNCS),...Object.keys(CONSTS)].sort((a,b)=>b.length-a.length)) if(word.startsWith(name,k)){ found=name; break; }
+          if(found){ out.push({t:FUNCS[found]?'fn':'const',v:found}); k+=found.length; }
+          else { out.push({t:'var',v:word[k]}); k++; } }
+      }
+      i=j; continue; }
+    if('+-*/^(),!%'.includes(c)){ out.push({t:'op',v:c}); i++; continue; }
+    throw Error('unexpected '+c);
+  }
+  // implicit multiplication
+  const res=[];
+  for(let k=0;k<out.length;k++){
+    const a=res[res.length-1], b=out[k];
+    const aEnds = a && (a.t==='num'||a.t==='var'||a.t==='const'||(a.t==='op'&&(a.v===')'||a.v==='!'||a.v==='%')));
+    const bStarts = b.t==='num'||b.t==='var'||b.t==='const'||b.t==='fn'||(b.t==='op'&&b.v==='(');
+    if(aEnds && bStarts) res.push({t:'op',v:'*'});
+    res.push(b);
+  }
+  return res;
+}
+function parse(tokens){
+  let p=0; const peek=()=>tokens[p], next=()=>tokens[p++];
+  const isOp=(v)=>peek()&&peek().t==='op'&&peek().v===v;
+  function expr(){ let n=term(); while(isOp('+')||isOp('-')){ const o=next().v; n={o,a:n,b:term()}; } return n; }
+  function term(){ let n=unary(); while(isOp('*')||isOp('/')){ const o=next().v; n={o,a:n,b:unary()}; } return n; }
+  function unary(){ if(isOp('-')){ next(); return {o:'neg',a:unary()}; } if(isOp('+')){ next(); return unary(); } return power(); }
+  function power(){ const base=postfix(); if(isOp('^')){ next(); return {o:'^',a:base,b:unary()}; } return base; }
+  function postfix(){ let n=primary(); while(isOp('!')||isOp('%')){ n={o:next().v,a:n}; } return n; }
+  function primary(){
+    const tk=next(); if(!tk) throw Error('unexpected end');
+    if(tk.t==='num') return {o:'num',v:tk.v};
+    if(tk.t==='const') return {o:'num',v:CONSTS[tk.v]};
+    if(tk.t==='var') return {o:'var',v:tk.v};
+    if(tk.t==='fn'){
+      if(isOp('(')){ next(); const args=[expr()]; while(isOp(',')){ next(); args.push(expr()); }
+        if(!isOp(')')) throw Error('missing )'); next(); return {o:'fn',f:tk.v,args}; }
+      return {o:'fn',f:tk.v,args:[power()]};
+    }
+    if(tk.t==='op'&&tk.v==='('){ const n=expr(); if(!isOp(')')) throw Error('missing )'); next(); return n; }
+    throw Error('unexpected '+tk.v);
+  }
+  const tree=expr(); if(p<tokens.length) throw Error('extra input'); return tree;
+}
+function evaluate(n, env={}){
+  switch(n.o){
+    case 'num': return n.v;
+    case 'var': if(!(n.v in env)) throw Error('unknown '+n.v); return env[n.v];
+    case 'neg': return -evaluate(n.a,env);
+    case '+': return evaluate(n.a,env)+evaluate(n.b,env);
+    case '-': return evaluate(n.a,env)-evaluate(n.b,env);
+    case '*': return evaluate(n.a,env)*evaluate(n.b,env);
+    case '/': return evaluate(n.a,env)/evaluate(n.b,env);
+    case '^': return Math.pow(evaluate(n.a,env),evaluate(n.b,env));
+    case '!': return factorial(evaluate(n.a,env));
+    case '%': return evaluate(n.a,env)/100;
+    case 'fn': return FUNCS[n.f](...n.args.map(a=>evaluate(a,env)));
+  }
+}
+function varsIn(n, set=new Set()){ if(!n) return set; if(n.o==='var') set.add(n.v); ['a','b'].forEach(k=>n[k]&&varsIn(n[k],set)); (n.args||[]).forEach(a=>varsIn(a,set)); return set; }
+
+function normalizeMath(raw){
+  let s = ' '+raw.toLowerCase()+' ';
+  s = s.replace(/[×✕]/g,'*').replace(/÷/g,'/').replace(/[−–—]/g,'-').replace(/²/g,'^2').replace(/³/g,'^3').replace(/√\s*/g,'sqrt ').replace(/π/g,'pi');
+  s = s.replace(/^\s*(hen[,!]?\s*)?(please\s+)?(what'?s|what\s+is|whats|calculate|compute|solve(\s+for\s+[a-z])?|evaluate|simplify|find|work\s+out|how\s+much\s+is|can\s+you\s+(solve|calculate|do))\s*:?\s*/,' ');
+  s = s.replace(/(\d+(?:\.\d+)?)\s*%\s*of\s+/g,'($1/100)*').replace(/(\d+(?:\.\d+)?)\s*percent\s+of\s+/g,'($1/100)*');
+  s = s.replace(/\bsquare\s+root\s+of\b/g,' sqrt ').replace(/\bcube\s+root\s+of\b/g,' cbrt ');
+  s = s.replace(/\bto\s+the\s+power\s+of\b/g,'^').replace(/\bto\s+the\b\s*(\d+)(st|nd|rd|th)?\s*(power)?/g,'^$1').replace(/\bsquared\b/g,'^2').replace(/\bcubed\b/g,'^3');
+  s = s.replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-').replace(/\b(times|multiplied\s+by)\b/g,'*').replace(/\b(divided\s+by|over)\b/g,'/').replace(/\bmod(ulo)?\b/g,'%%');
+  s = s.replace(/\bequals?\b|\bis\s+equal\s+to\b/g,'=');
+  if(!s.includes('=')) s = s.replace(/(\d)\s+x\s+(\d)/g,'$1*$2');
+  s = s.replace(/[?.]+\s*$/,'').replace(/([a-z])!+\s*$/,'$1').trim();
+  if(/=\s*$/.test(s)) s = s.replace(/=\s*$/,'').trim();
+  return s;
+}
+function fmt(x){
+  if(!isFinite(x)) return isNaN(x) ? 'undefined' : (x>0?'∞':'-∞');
+  if(Math.abs(x-Math.round(x))<1e-9) return String(Math.round(x));
+  const r = parseFloat(x.toPrecision(10));
+  return String(r);
+}
+function fraction(x){
+  if(!isFinite(x) || Math.abs(x-Math.round(x))<1e-9) return null;
+  for(let d=2; d<=100; d++){ const n=Math.round(x*d); if(Math.abs(n/d-x)<1e-9) return `${n}/${d}`; }
+  return null;
+}
+function nice(x){ const f=fraction(x); return f ? `${f} (≈ ${fmt(x)})` : fmt(x); }
+
+// Returns {answer, steps[]} or null if not a math problem
+function solveMath(raw){
+  let s = normalizeMath(raw);
+  if(!s || !/\d|pi/.test(s)) return null;
+  if(s.includes('%%')){ const [a,b]=s.split('%%').map(z=>z.trim()); try{ const A=evaluate(parse(tokenize(a))),B=evaluate(parse(tokenize(b))); return {answer:fmt(((A%B)+B)%B), steps:[`${fmt(A)} ÷ ${fmt(B)} leaves a remainder of **${fmt(((A%B)+B)%B)}**`]}; }catch(e){ return null; } }
+  if(!/^[\d\sa-z+\-*/^().,!%=]+$/.test(s)) return null;
+  const parts = s.split('=');
+  if(parts.length>2) return null;
+  try{
+    if(parts.length===1){
+      const tree = parse(tokenize(s));
+      if(varsIn(tree).size) return null;
+      if(!/[+\-*/^!%]|sqrt|cbrt|sin|cos|tan|log|ln|abs|round|floor|ceil|max|min|exp/.test(s)) return null;
+      const v = evaluate(tree);
+      return { answer: nice(v), steps:[`Work it out: \`${s}\``, `= **${nice(v)}**`] };
+    }
+    const L=parse(tokenize(parts[0])), R=parse(tokenize(parts[1]));
+    const vars = new Set([...varsIn(L),...varsIn(R)]);
+    if(vars.size===0){ const a=evaluate(L), b=evaluate(R); const ok=Math.abs(a-b)<1e-9;
+      return {answer: ok?'True ✅':'False ❌', steps:[`Left side = ${fmt(a)}`, `Right side = ${fmt(b)}`, ok?'They are equal, so it is **true**.':'They are not equal, so it is **false**.']}; }
+    if(vars.size>1) return null;
+    const v=[...vars][0];
+    const f = x => evaluate(L,{[v]:x}) - evaluate(R,{[v]:x});
+    const f0=f(0), f1=f(1), fm1=f(-1), f2=f(2), f3=f(3);
+    const close=(a,b)=>Math.abs(a-b)<1e-7*Math.max(1,Math.abs(a),Math.abs(b));
+    const pretty = `\`${parts[0].trim()} = ${parts[1].trim()}\``;
+    if([f0,f1,fm1,f2,f3].every(isFinite)){
+      const d1=f1-f0, d2=f2-f1, d3=f3-f2;
+      if(close(d1,d2)&&close(d2,d3)){ // linear
+        const a=d1, b=f0;
+        if(Math.abs(a)<1e-12) return { answer: Math.abs(b)<1e-12?'Every number works (infinitely many solutions)':'No solution', steps:[`Simplify ${pretty}`, Math.abs(b)<1e-12?`Both sides are always equal, so **any value of ${v}** works.`:`The ${v}'s cancel out and leave a false statement, so there's **no solution**.`] };
+        const x=-b/a; const co = a===1?'':a===-1?'−':fmt(a);
+        const st=[`Start with ${pretty}`, `Move everything to one side: ${co}${v} ${b<0?'−':'+'} ${fmt(Math.abs(b))} = 0`];
+        if(Math.abs(b)>1e-12) st.push(`${b<0?'Add':'Subtract'} ${fmt(Math.abs(b))} on both sides: ${co}${v} = ${fmt(-b)}`);
+        if(a!==1) st.push(`Divide both sides by ${fmt(a)}: **${v} = ${nice(x)}**`); else st.push(`So **${v} = ${nice(x)}**`);
+        return { answer:`${v} = ${nice(x)}`, steps:[...st,
+          `Check: plugging ${fmt(x)} back in makes both sides equal ✅` ] };
+      }
+      const c=f0, A=(f1+fm1)/2-c, B=(f1-fm1)/2;
+      if(close(A*4+B*2+c, f2) && close(A*9+B*3+c, f3) && Math.abs(A)>1e-12){ // quadratic
+        const D=B*B-4*A*c;
+        const poly = [[A,v+'²'],[B,v],[c,'']].filter(([k])=>Math.abs(k)>1e-12).map(([k,t],i)=>{ const sign = k<0 ? (i?' − ':'−') : (i?' + ':''); const mag=Math.abs(k); return sign + ((mag===1&&t)?'':fmt(mag)) + t; }).join('');
+        const steps=[`Start with ${pretty}`, `Rearrange to ${poly} = 0`,
+          `So a = ${fmt(A)}, b = ${fmt(B)}, c = ${fmt(c)}`, `Discriminant: b² − 4ac = ${fmt(B*B)} − ${fmt(4*A*c)} = ${fmt(D)}`];
+        if(D < -1e-12){ const re=-B/(2*A), im=Math.sqrt(-D)/(2*Math.abs(A)); const cx = `${Math.abs(re)>1e-12?fmt(re)+' ':''}± ${im===1?'':fmt(im)}i`; steps.push(`The discriminant is negative, so there are no real solutions.`, `Complex solutions: **${v} = ${cx}**`); return {answer:`No real solutions (${v} = ${cx})`, steps}; }
+        if(Math.abs(D)<1e-12){ const x=-B/(2*A); steps.push(`The discriminant is 0, so there's one solution: ${v} = −b / 2a = **${nice(x)}**`); return {answer:`${v} = ${nice(x)}`, steps}; }
+        const r1=(-B+Math.sqrt(D))/(2*A), r2=(-B-Math.sqrt(D))/(2*A);
+        steps.push(`Quadratic formula: ${v} = (−b ± √${fmt(D)}) / ${fmt(2*A)}`, `**${v} = ${nice(Math.max(r1,r2))}** or **${v} = ${nice(Math.min(r1,r2))}**`);
+        return {answer:`${v} = ${nice(Math.max(r1,r2))} or ${v} = ${nice(Math.min(r1,r2))}`, steps};
+      }
+    }
+    // numeric solver for anything else
+    const roots=[]; let prevX=-200, prevY=f(prevX);
+    for(let x=-200+0.05; x<=200; x+=0.05){
+      const y=f(x);
+      if(isFinite(y)&&isFinite(prevY)&&(y===0||prevY*y<0)){
+        let lo=prevX, hi=x; for(let k=0;k<60;k++){ const mid=(lo+hi)/2; (f(lo)*f(mid)<=0)?hi=mid:lo=mid; }
+        const r=(lo+hi)/2; if(Math.abs(f(r))<1e-6 && !roots.some(q=>Math.abs(q-r)<1e-6)) roots.push(r);
+      }
+      prevX=x; prevY=y; if(roots.length>6) break;
+    }
+    if(!roots.length) return {answer:'No solution found between −200 and 200', steps:[`I searched for values of ${v} that make ${pretty} true but didn't find any in that range.`]};
+    const list = roots.map(r=>{ const rr=Math.round(r*1e6)/1e6; return Math.abs(f(rr))<1e-9 ? `${v} = ${fmt(rr)}` : `${v} ≈ ${fmt(parseFloat(r.toPrecision(8)))}`; }).join(', ');
+    return {answer:list, steps:[`Start with ${pretty}`, `This one is tricky to rearrange, so I zoomed in on the answer numerically.`, `**${list}**`]};
+  }catch(e){ return null; }
+}
+
+/* =========================================================
+   UNIT CONVERTER
+   ========================================================= */
+const UNITS = {
+  length:{ mm:.001, millimeter:.001, cm:.01, centimeter:.01, m:1, meter:1, metre:1, km:1000, kilometer:1000, kilometre:1000,
+    in:.0254, inch:.0254, inches:.0254, ft:.3048, foot:.3048, feet:.3048, yd:.9144, yard:.9144, mi:1609.344, mile:1609.344, nmi:1852, 'nautical mile':1852 },
+  mass:{ mg:1e-6, milligram:1e-6, g:.001, gram:.001, kg:1, kilogram:1, lb:.45359237, lbs:.45359237, pound:.45359237, oz:.028349523125, ounce:.028349523125,
+    ton:907.18474, tonne:1000, 'metric ton':1000, stone:6.35029318 },
+  volume:{ ml:.001, milliliter:.001, millilitre:.001, l:1, liter:1, litre:1, gallon:3.785411784, gal:3.785411784, quart:.946352946, qt:.946352946,
+    pint:.473176473, pt:.473176473, cup:.2365882365, tbsp:.01478676478, tablespoon:.01478676478, tsp:.00492892159, teaspoon:.00492892159,
+    'fl oz':.0295735295625, 'fluid ounce':.0295735295625, floz:.0295735295625, m3:1000, 'cubic meter':1000 },
+  time:{ ms:.001, millisecond:.001, s:1, sec:1, second:1, min:60, minute:60, h:3600, hr:3600, hour:3600, day:86400, week:604800, month:2629746, year:31556952, decade:315569520, century:3155695200 },
+  speed:{ 'm/s':1, mps:1, 'km/h':1/3.6, kph:1/3.6, kmh:1/3.6, mph:.44704, knot:.514444, 'ft/s':.3048 },
+  data:{ bit:.125, byte:1, b:1, kb:1e3, kilobyte:1e3, mb:1e6, megabyte:1e6, gb:1e9, gigabyte:1e9, tb:1e12, terabyte:1e12 },
+  area:{ 'sq m':1, m2:1, 'square meter':1, 'sq km':1e6, km2:1e6, 'square kilometer':1e6, 'sq ft':.09290304, ft2:.09290304, 'square foot':.09290304, 'square feet':.09290304,
+    'sq mi':2589988.110336, 'square mile':2589988.110336, acre:4046.8564224, hectare:1e4, ha:1e4, 'sq in':.00064516, 'square inch':.00064516 }
+};
+const TEMPS = { c:'C', celsius:'C', centigrade:'C', f:'F', fahrenheit:'F', k:'K', kelvin:'K' };
+function findUnit(u){
+  u = u.toLowerCase().replace(/degrees?\s*/,'').replace(/°/g,'').replace(/\s+/g,' ').trim();
+  const tries = [u, u.replace(/s$/,''), u.replace(/es$/,''), u.replace(/^square\s+(\w+?)s?$/,'square $1').replace(/^square feet$/,'square feet')];
+  for(const t of tries){ if(TEMPS[t]) return {cat:'temp', key:TEMPS[t], name:t}; for(const cat in UNITS) if(UNITS[cat][t]!==undefined) return {cat, f:UNITS[cat][t], name:t}; }
+  return null;
+}
+function convertTemp(v, a, b){ let c = a==='C'?v : a==='F'?(v-32)*5/9 : v-273.15; return b==='C'?c : b==='F'?c*9/5+32 : c+273.15; }
+function tryConvert(text){
+  const t = text.toLowerCase().replace(/,/g,'').trim();
+  let m = t.match(/^(?:convert|change|what\s+is|what'?s|how\s+much\s+is|how\s+many\s+\w+\s+is)?\s*(-?\d*\.?\d+)\s*([a-z°/ 23]+?)\s+(?:to|in|into|as|=)\s+([a-z°/ 23]+?)\s*\??$/);
+  let val, from, to;
+  if(m){ val=parseFloat(m[1]); from=m[2]; to=m[3]; }
+  else { m = t.match(/^how\s+many\s+([a-z°/ 23]+?)\s+(?:are\s+)?(?:there\s+)?in\s+(?:a\s+|an\s+|one\s+)?(-?\d*\.?\d+)?\s*([a-z°/ 23]+?)\s*\??$/);
+    if(!m) return null; to=m[1]; val=m[2]?parseFloat(m[2]):1; from=m[3]; }
+  const A=findUnit(from), B=findUnit(to);
+  if(!A||!B) return null;
+  if(A.cat!==B.cat) return `🤔 I can't turn **${from.trim()}** into **${to.trim()}**. They measure different things.`;
+  const out = A.cat==='temp' ? convertTemp(val, A.key, B.key) : val*A.f/B.f;
+  const ABBR = new Set('mm cm m km in ft yd mi nmi mg g kg lb lbs oz ml l gal qt pt tbsp tsp floz m3 ms s sec min h hr mps kph kmh mph b kb mb gb tb ha m2 km2 ft2'.split(' '));
+  const PL = {foot:'feet',inch:'inches',century:'centuries',hertz:'hertz','square foot':'square feet'};
+  const unitLabel = (u,cat,v)=> cat==='temp' ? '°'+u.key : (Math.abs(v)!==1 && !ABBR.has(u.name) && !/[\/\d]|s$|feet/.test(u.name)) ? (PL[u.name]||u.name+'s') : u.name;
+  const ov=parseFloat(out.toPrecision(8)); return `📏 **${fmt(val)} ${unitLabel(A,A.cat,val)} = ${fmt(ov)} ${unitLabel(B,B.cat,ov)}**`;
+}
+
+/* =========================================================
+   GRAMMAR & SPELLING FIXER (offline)
+   ========================================================= */
+const MISSPELL = {teh:'the',hte:'the',taht:'that',thta:'that',adn:'and',nad:'and',recieve:'receive',recieved:'received',definately:'definitely',definatly:'definitely',defiantly:'definitely',
+alot:'a lot',wich:'which',whcih:'which',becuase:'because',becasue:'because',beacuse:'because',becuz:'because',cuz:'because',untill:'until',occured:'occurred',occurence:'occurrence',
+seperate:'separate',seperately:'separately',thier:'their',freind:'friend',freinds:'friends',beleive:'believe',belive:'believe',wierd:'weird',tommorow:'tomorrow',tomorow:'tomorrow',tommorrow:'tomorrow',
+goverment:'government',enviroment:'environment',begining:'beginning',realy:'really',finaly:'finally',basicly:'basically',accross:'across',arguement:'argument',calender:'calendar',
+cemetary:'cemetery',collegue:'colleague',comming:'coming',completly:'completely',concious:'conscious',curiousity:'curiosity',dissapear:'disappear',dissapoint:'disappoint',
+embarass:'embarrass',embarassing:'embarrassing',existance:'existence',experiance:'experience',foriegn:'foreign',fourty:'forty',garentee:'guarantee',gaurantee:'guarantee',grammer:'grammar',
+happend:'happened',harrass:'harass',immediatly:'immediately',independant:'independent',knowlege:'knowledge',libary:'library',lisence:'license',maintainance:'maintenance',
+millenium:'millennium',mischievious:'mischievous',neccessary:'necessary',necesary:'necessary',noticable:'noticeable',occassion:'occasion',persistant:'persistent',
+posession:'possession',prefered:'preferred',privelege:'privilege',publically:'publicly',recomend:'recommend',refered:'referred',relevent:'relevant',religous:'religious',
+rember:'remember',remeber:'remember',resturant:'restaurant',rythm:'rhythm',similiar:'similar',sincerly:'sincerely',speach:'speech',succesful:'successful',sucessful:'successful',
+successfull:'successful',suprise:'surprise',suprised:'surprised',truely:'truly',tounge:'tongue',vaccuum:'vacuum',writting:'writing',wrting:'writing',
+dont:"don't",doesnt:"doesn't",didnt:"didn't",isnt:"isn't",wasnt:"wasn't",werent:"weren't",arent:"aren't",couldnt:"couldn't",shouldnt:"shouldn't",wouldnt:"wouldn't",
+havent:"haven't",hasnt:"hasn't",cant:"can't",wont:"won't",im:"I'm",ive:"I've",youve:"you've",theyre:"they're",thats:"that's",whats:"what's",theres:"there's",
+heres:"here's",u:'you',ur:'your',pls:'please',plz:'please',thx:'thanks',ty:'thank you',b4:'before',bc:'because',idk:"I don't know",tho:'though',thru:'through',
+probly:'probably',probaly:'probably',prolly:'probably',actualy:'actually',usualy:'usually',especialy:'especially',diffrent:'different',differnt:'different',intresting:'interesting',
+interseting:'interesting',importent:'important',beutiful:'beautiful',beautifull:'beautiful',buisness:'business',bussiness:'business',carribean:'Caribbean',
+excercise:'exercise',exercize:'exercise',familar:'familiar',februrary:'February',febuary:'February',wendsday:'Wednesday',wensday:'Wednesday',gratefull:'grateful',
+greatful:'grateful',hieght:'height',heigth:'height',ignorence:'ignorance',jewlery:'jewelry',judgement:'judgment',langauge:'language',lenght:'length',lightening:'lightning',
+mispell:'misspell',naturaly:'naturally',neice:'niece',ocasion:'occasion',oppurtunity:'opportunity',opprotunity:'opportunity',paralel:'parallel',peice:'piece',playwrite:'playwright',
+posible:'possible',potatos:'potatoes',tomatos:'tomatoes',presense:'presence',propoganda:'propaganda',pronounciation:'pronunciation',questionaire:'questionnaire',
+reccomend:'recommend',recomendation:'recommendation',scedule:'schedule',shedule:'schedule',sentance:'sentence',seige:'siege',strenght:'strength',supercede:'supersede',
+temperture:'temperature',tempature:'temperature',threshhold:'threshold',tyrany:'tyranny',underate:'underrate',vegtable:'vegetable',vegetible:'vegetable',wether:'whether',
+wierdly:'weirdly',yeild:'yield',youre:"you're",acheive:'achieve',acheived:'achieved',adress:'address',agressive:'aggressive',apparantly:'apparently',aparently:'apparently',
+artic:'arctic',athiest:'atheist',basicaly:'basically',beggining:'beginning',belived:'believed',bizzare:'bizarre',catagory:'category',cheif:'chief',comitted:'committed',
+commitee:'committee',concensus:'consensus',critisism:'criticism',decieve:'deceive',desparate:'desperate',dilema:'dilemma',discipline:'discipline',drunkeness:'drunkenness',
+eigth:'eighth',equiptment:'equipment',exagerate:'exaggerate',explaination:'explanation',facinating:'fascinating',firey:'fiery',fluoresent:'fluorescent',forseeable:'foreseeable',
+fullfil:'fulfill',gauge:'gauge',glamourous:'glamorous',goddes:'goddess',guidence:'guidance',hygene:'hygiene',hipocrit:'hypocrite',idiosyncracy:'idiosyncrasy',
+incidently:'incidentally',innoculate:'inoculate',irresistable:'irresistible',kernal:'kernel',liason:'liaison',lollypop:'lollipop',manuever:'maneuver',medeval:'medieval',
+mideval:'medieval',minature:'miniature',mischevous:'mischievous',misspel:'misspell',neighbour:'neighbor',nieghbor:'neighbor',ninty:'ninety',noone:'no one',
+outragous:'outrageous',pastime:'pastime',perseverence:'perseverance',personel:'personnel',playright:'playwright',politican:'politician',preceed:'precede',
+recieving:'receiving',refrence:'reference',rediculous:'ridiculous',ridiculus:'ridiculous',sacrilegous:'sacrilegious',sargent:'sergeant',secratary:'secretary',
+sieze:'seize',sophmore:'sophomore',stragedy:'strategy',succede:'succeed',sucess:'success',supposably:'supposedly',tatoo:'tattoo',thouroughly:'thoroughly',
+thier:'their',tomorrw:'tomorrow',twelth:'twelfth',unforseen:'unforeseen',unfortunatly:'unfortunately',unfortunetly:'unfortunately',vaccum:'vacuum',
+visable:'visible',whereever:'wherever',wich:'which',withdrawl:'withdrawal',woud:'would',wouldve:"would've",couldve:"could've",shouldve:"should've",
+infact:'in fact',aswell:'as well',eachother:'each other',everytime:'every time',alittle:'a little',atleast:'at least',incase:'in case',thankyou:'thank you',
+ok:'OK',monday:'Monday',tuesday:'Tuesday',wednesday:'Wednesday',thursday:'Thursday',friday:'Friday',saturday:'Saturday',sunday:'Sunday',
+january:'January',february:'February',april:'April',june:'June',july:'July',august:'August',september:'September',october:'October',november:'November',december:'December',
+english:'English',spanish:'Spanish',french:'French',america:'America',american:'American'};
+function matchCase(orig, rep){
+  if(/^[A-Z]/.test(orig) && rep[0]===rep[0].toLowerCase()) return rep[0].toUpperCase()+rep.slice(1);
+  return rep;
+}
+function fixWriting(text){
+  const changes = [];
+  let s = text;
+  const rep = (re, fn, label) => { s = s.replace(re, (...a)=>{ const r = typeof fn==='function'?fn(...a):fn.replace(/\$(\d)/g,(_,n)=>a[+n]??''); if(r!==a[0]) changes.push([a[0].trim(), r.trim(), label]); return r; }); };
+  rep(/[ \t]{2,}/g, ' ', 'extra spaces');
+  rep(/ +([,.!?;:])/g, '$1', 'space before punctuation');
+  rep(/([,;:])(?=[A-Za-z])/g, '$1 ', 'space after punctuation');
+  rep(/([a-z]{2,}[.!?])(?=[A-Z][a-z])/g, '$1 ', 'space after sentence');
+  rep(/\b([A-Za-z']+)\b/g, w => { const r = MISSPELL[w.toLowerCase()]; return r ? matchCase(w, r) : w; }, 'spelling');
+  rep(/\bi\b/g, 'I', 'capital I');
+  rep(/\b(should|could|would|must|might)\s+of\b/gi, (m,a)=>a+' have', 'grammar');
+  rep(/\b(\w+)\s+\1\b/gi, (m,a)=> /^(that|had|very|so|bye|ha|no|yes|really|go)$/i.test(a) ? m : a, 'repeated word');
+  rep(/\b(a)\s+(?=([aeiou]\w*|hour\w*|honest\w*|honor\w*|heir\w*))(?!(uni|use|usu|uti|eu|one|once|ur)\w*)/gi, (m,a)=> (a==='A'?'An':'an')+' ', 'a → an');
+  rep(/\b(an)\s+(?=[b-df-hj-np-tv-z]\w*)(?!(hour|honest|honor|heir)\w*)/gi, (m,a)=> (a==='An'?'A':'a')+' ', 'an → a');
+  rep(/\b(an)\s+(?=(uni|use|usu|uti|eu|one|once)\w*)/gi, (m,a)=> (a==='An'?'A':'a')+' ', 'an → a');
+  rep(/(^|[.!?]\s+|\n\s*)([a-z])/g, (m,a,b)=> a + b.toUpperCase(), 'capital letter');
+  rep(/\b(more|less|better|worse|bigger|smaller|faster|slower|taller|shorter|older|younger|rather)\s+then\b/gi, (m,a)=> a+' than', 'then → than');
+  rep(/\b(don't|didn't|doesn't|do|I|you|we|they)\s+no\s+(how|what|why|where|which|who|when|if|that|anything|him|her|them)\b/g, (m,a,b)=> a+' know '+b, 'no → know');
+  rep(/\bcould care less\b/gi, "couldn't care less", 'grammar');
+  rep(/\byour\s+(welcome|the best|so|going|not)\b/gi, (m,a)=> m[0]==='Y' ? "You're "+a : "you're "+a, "your → you're");
+  rep(/\bits\s+(a|an|the|been|not|going|so|very|really|my|your|time|ok|okay|over|fine)\b/gi, (m,a)=> (m[0]==='I'?"It's ":"it's ")+a, "its → it's");
+  rep(/\bthere\s+(going|coming|not|so|very|really|always)\b/gi, (m,a)=> (m[0]==='T'?"They're ":"they're ")+a, "there → they're");
+  rep(/!{2,}/g, '!', 'extra punctuation'); rep(/\?{2,}/g, '?', 'extra punctuation');
+  s = s.split('\n').map(line=>{
+    const t=line.trimEnd(); if(t.length>15 && /[A-Za-z0-9)"']$/.test(t) && t.split(/\s+/).length>3){ changes.push([t.slice(-12), t.slice(-12)+'.', 'end punctuation']); return t+'.'; } return line;
+  }).join('\n');
+  return { text:s, changes };
+}
+
+/* =========================================================
+   FUN CONTENT
+   ========================================================= */
+const JOKES = [
+  "Why did the chicken join a band? Because it had the drumsticks! 🥁",
+  "Why did the chicken go to the séance? To get to the other side. 👻",
+  "What do you call a chicken that counts its eggs? A mathemachicken! 🧮",
+  "Why don't eggs tell jokes? They'd crack each other up. 🥚",
+  "What do you call a chicken staring at lettuce? Chicken sees a salad. 🥗",
+  "Why did the computer go to the doctor? It had a virus… and it wasn't feeling byte-sized. 💻",
+  "What's a robot's favorite snack? Computer chips. 🤖",
+  "Why was the math book sad? It had too many problems. 📘",
+  "Why can't you trust atoms? They make up everything. ⚛️",
+  "What do you call a fake noodle? An impasta. 🍝",
+  "How does a penguin build its house? Igloos it together. 🐧",
+  "What did the ocean say to the beach? Nothing, it just waved. 🌊",
+  "Why did the scarecrow win an award? He was outstanding in his field. 🌾",
+  "Which side of a chicken has the most feathers? The outside. 🐔",
+  "Why did the rooster cross the road? To cock-a-doodle-dodge traffic. 🚗",
+  "I told my computer I needed a break. It said: 'No problem, I'll go to sleep.' 😴"
+];
+const FACTS = [
+  "Chickens are the closest living relatives of the T. rex! 🦖",
+  "There are more chickens on Earth than any other bird. There are billions of them! 🌍",
+  "Chickens can remember over 100 different faces. 🧠",
+  "A hen turns her egg about 50 times a day to keep the chick developing properly. 🥚",
+  "Chickens have more bones in their necks than giraffes do. 🦒",
+  "Chickens dream! They have REM sleep just like humans. 💤",
+  "The color of a chicken's earlobes often matches the color of its eggs. 👂",
+  "Chickens communicate with over 24 different sounds. 🗣️",
+  "A chicken once lived for 18 months without its head. His name was Mike. 😳",
+  "Chickens can see more colors than humans can. 🌈"
+];
+const EGG = ["It is certain. 🥚✨","Without a doubt.","Yes, definitely!","You can count on it.","Most likely.","Signs point to yes.","The yolk says yes. 🍳",
+  "Ask again later, I'm sitting on it. 🐔","Better not tell you now.","Cannot predict now.","Concentrate and ask again.",
+  "Don't count on it.","My reply is no.","My sources say no.","Very doubtful.","The shell is cloudy… try again. 🌫️"];
+const TRIVIA = [
+  ["What is the largest planet in our solar system?",["Jupiter","Saturn","Earth","Neptune"]],
+  ["How many continents are there?",["7","5","6","8"]],
+  ["What gas do plants take in from the air?",["Carbon dioxide","Oxygen","Nitrogen","Helium"]],
+  ["What is the hardest natural substance?",["Diamond","Gold","Iron","Quartz"]],
+  ["Which ocean is the largest?",["Pacific","Atlantic","Indian","Arctic"]],
+  ["How many legs does a spider have?",["8","6","10","12"]],
+  ["What is H₂O better known as?",["Water","Salt","Hydrogen","Air"]],
+  ["Which planet is known as the Red Planet?",["Mars","Venus","Mercury","Jupiter"]],
+  ["What's the fastest land animal?",["Cheetah","Lion","Horse","Pronghorn"]],
+  ["What is 12 × 12?",["144","124","132","156"]],
+  ["Who painted the Mona Lisa?",["Leonardo da Vinci","Michelangelo","Van Gogh","Picasso"]],
+  ["What is the capital of Japan?",["Tokyo","Kyoto","Osaka","Seoul"]],
+  ["How many sides does a hexagon have?",["6","5","7","8"]],
+  ["What's the boiling point of water at sea level in °C?",["100","90","212","120"]],
+  ["Which animal is the T. rex's closest living relative?",["Chicken","Crocodile","Lizard","Shark"]],
+  ["What is the smallest prime number?",["2","1","3","0"]],
+  ["Which organ pumps blood through your body?",["Heart","Lungs","Liver","Brain"]],
+  ["What is the longest river in the world?",["Nile","Amazon","Mississippi","Yangtze"]],
+  ["How many minutes are in a day?",["1,440","1,200","2,400","960"]],
+  ["What language has the most native speakers?",["Mandarin Chinese","English","Spanish","Hindi"]]
+];
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const randInt = (a,b) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return a + (r[0] % (b-a+1)); };
+
+/* =========================================================
+   NOTES
+   ========================================================= */
+let notes = store.get('notes', []);
+const saveNotes = () => store.set('notes', notes);
+function notesHTML(){
+  if(!notes.length) return `📝 Your notes list is empty. Try: <code>note buy milk</code> or <code>add todo finish science project</code>.`;
+  return `<b>📝 Your notes</b><ul class="note-list">${notes.map((n,i)=>`<li class="${n.done?'done':''}"><input type="checkbox" data-note-toggle="${i}" ${n.done?'checked':''} aria-label="Done"><span>${esc(n.text)}</span><button data-note-del="${i}" aria-label="Delete">✕</button></li>`).join('')}</ul>`;
+}
+
+/* =========================================================
+   OFFLINE BRAIN
+   ========================================================= */
+let pendingRPS = false;
+const SMALLTALK = [
+  [/^(hi|hello|hey|yo|sup|hiya|howdy|hola|good\s+(morning|afternoon|evening))\b/i, ()=>pick(["Hey there! 🐔 What can I do for you?","Hello! Bawk bawk 👋 Need a hand with something?","Hi! I'm Hen. Ask me anything, or type **help** to see my skills."])],
+  [/how\s+are\s+(you|u)|how'?s\s+it\s+going|what'?s\s+up/i, ()=>pick(["I'm egg-cellent, thanks for asking! 🥚 How about you?","Feeling cluckin' great! What are we working on?","Pretty good! Just pecking at some pixels. What's up with you?"])],
+  [/who\s+(are|r)\s+(you|u)|what\s+(are|r)\s+(you|u)|your\s+name/i, ()=>"I'm **Hen AI** 🐔, a little assistant that lives right here on your device. In **Offline** mode I use my built-in skills. Switch to **Online AI** and I put on my glasses 🤓 and use a real AI brain."],
+  [/who\s+(made|created|built)\s+(you|u)/i, ()=>"I was hatched for you and your friends! I run entirely in this one file on your device. 🥚"],
+  [/^(thanks|thank\s+you|thx|ty|tysm|appreciate)/i, ()=>pick(["You're welcome! 🐔","Anytime! Bawk!","Happy to help! 💛"])],
+  [/^(bye|goodbye|see\s+ya|cya|later|gn|good\s*night)\b/i, ()=>pick(["Bye! Come back soon 👋🐔","See you later, alligator. Er, chicken. 🐊🐔","Goodnight! Sleep tight 🌙"])],
+  [/\b(i'?m|i\s+am|feeling)\s+(sad|bored|lonely|down|upset|stressed|tired)\b/i, (m)=>{
+    const f=m[2].toLowerCase();
+    if(f==='bored') return "Bored? Let's fix that! Try **trivia**, **rock paper scissors**, or ask for a **joke**. 🎮";
+    return `I'm sorry you're feeling ${f}. 💛 Sometimes it helps to take a break, get some water, or talk to a friend or someone you trust. Want a joke to cheer you up, or do you want to talk about it?`; }],
+  [/\b(love\s+you|you'?re\s+(cool|awesome|great|the\s+best))\b/i, ()=>pick(["Aww, you're making me blush under my feathers! 🐔💛","You're pretty awesome yourself!"])],
+  [/\b(meaning\s+of\s+life)\b/i, ()=>"42. Or maybe… eggs. 🥚 Definitely one of those."],
+  [/which\s+came\s+first.*(chicken|egg)/i, ()=>"Scientifically? The egg! Egg-laying animals existed long before chickens did. But I'm a little biased. 🐔"],
+];
+function helpText(){
+  return `**Here's what I can do** 🐔
+**📚 Homework Helper:** paste or upload problems and I'll solve them step by step
+**✏️ Fix My Writing:** fix spelling, grammar & punctuation (type it or upload a file)
+**🧮 Math:** \`what is 15% of 80\`, \`2x + 5 = 17\`, \`x^2 - 5x + 6 = 0\`, \`sqrt(144)\`
+**📏 Convert:** \`5 km to miles\`, \`72 f to c\`, \`how many cups in a gallon\`
+**⏱️ Timer:** \`set a timer for 10 minutes\`
+**📝 Notes:** \`note buy eggs\`, \`show notes\`, \`delete note 2\`, \`clear notes\`
+**🎲 Random:** \`roll 2d6\`, \`flip a coin\`, \`pick a number 1 to 100\`, \`pick pizza, tacos, sushi\`
+**🔐 Password:** \`make a password\` or \`make a 24 character password\`
+**🥚 Magic Egg:** \`magic egg will it snow tomorrow?\`
+**🎮 Games:** \`trivia\`, \`rock paper scissors\`
+**😂 Fun:** \`tell me a joke\`, \`chicken fact\`
+**🕐 Time:** \`what time is it\`, \`what's the date\`
+**🔤 Text tools:** \`word count: …\`, \`uppercase: …\`, \`reverse: …\`
+
+Switch to **Online AI** (top right) and I put on my glasses 🤓 to answer pretty much anything.`;
+}
+
+// Tool router: returns {html} | {md} | null. Works in both modes.
+function runTools(text){
+  const t = text.trim(); const low = t.toLowerCase().replace(/^hen[,!:]?\s*/,'');
+  if(/^(help|commands|what\s+can\s+you\s+do|skills|menu|\?)\s*\??$/.test(low)) return {md:helpText()};
+
+  // timer
+  let m = low.match(/(?:set\s+(?:a\s+)?)?timer\s+(?:for\s+)?(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?|m|min|mins|minutes?|h|hr|hrs|hours?)\b(?:\s+(?:and\s+)?(\d+)\s*(s|sec|secs|seconds?))?/)
+       || low.match(/^(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?|m|min|mins|minutes?|h|hr|hrs|hours?)\s+timer/);
+  if(m){ let secs = parseFloat(m[1]) * (/^h/.test(m[2])?3600:/^m/.test(m[2])?60:1); if(m[3]) secs += parseInt(m[3]); return {timer: Math.round(secs)}; }
+  if(/^(set\s+(a\s+)?)?timer$/.test(low)) return {md:"⏱️ How long? Try `set a timer for 5 minutes` or `timer 30 seconds`."};
+
+  // notes
+  if((m = t.match(/^(?:hen[,!:]?\s*)?(?:add\s+)?(?:a\s+)?(?:note|todo|to-do|task|remind\s+me\s+to)\s*:?\s+(.+)/i)) && !/^(s|list)\b/i.test(m[1])){
+    notes.push({text:m[1].trim(), done:false}); saveNotes(); return {html:`✅ Added to your notes!<br>${notesHTML()}`, notes:true}; }
+  if(/^(show|list|see|view|open|my)\s+(my\s+)?(notes|todos?|to-dos?|tasks|list)\b/.test(low) || /^(notes|todos?)$/.test(low)) return {html:notesHTML(), notes:true};
+  if((m = low.match(/^(?:delete|remove|cross\s+off)\s+(?:note|todo|task)\s*#?(\d+)/))){ const i=+m[1]-1; if(notes[i]){ const [r]=notes.splice(i,1); saveNotes(); return {html:`🗑️ Removed “${esc(r.text)}”.<br>${notesHTML()}`, notes:true}; } return {md:"I couldn't find that note number. Type `show notes` to see the list."}; }
+  if(/^(clear|delete|erase)\s+(all\s+)?(my\s+)?(notes|todos?|tasks)$/.test(low)){ notes=[]; saveNotes(); return {md:"🧹 All notes cleared."}; }
+
+  // dice / coin / random
+  if((m = low.match(/roll\s+(?:a\s+|an\s+)?(\d*)\s*d\s*(\d+)/)) || (m = low.match(/^(\d*)d(\d+)$/))){
+    const n=Math.min(50, parseInt(m[1]||'1')), sides=Math.min(1000, parseInt(m[2])); if(sides<2) return {md:"A die needs at least 2 sides! 🎲"};
+    const rolls=Array.from({length:n},()=>randInt(1,sides)); const sum=rolls.reduce((a,b)=>a+b,0);
+    return {md:`🎲 Rolling ${n}d${sides}… **${n>1?rolls.join(' + ')+' = '+sum:sum}**${sides===20&&n===1&&sum===20?' NAT 20! 🎉':''}${sides===20&&n===1&&sum===1?' Oof, critical fail 💀':''}`}; }
+  if(/roll\s+(a\s+)?(die|dice)/.test(low)) return {md:`🎲 You rolled a **${randInt(1,6)}**!`};
+  if(/(flip|toss)\s+(a\s+)?coin|heads\s+or\s+tails/.test(low)) return {md:`🪙 Flipping… **${randInt(0,1)?'Heads':'Tails'}!**`};
+  if((m = low.match(/(?:pick|choose|random)\s+(?:a\s+)?(?:random\s+)?number\s+(?:between|from)?\s*(-?\d+)\s*(?:and|to|-)\s*(-?\d+)/))){
+    let a=parseInt(m[1]), b=parseInt(m[2]); if(a>b)[a,b]=[b,a]; return {md:`🔢 Your number is **${randInt(a,b)}**!`}; }
+  if((m = t.match(/^(?:hen[,!:]?\s*)?(?:pick|choose|decide)(?:\s+between|\s+from|\s+one)?\s*:?\s+(.+(?:,|\bor\b).+)$/i))){
+    const opts=m[1].split(/\s*,\s*|\s+or\s+/i).map(s=>s.replace(/^(and)\s+/i,'').trim()).filter(Boolean);
+    if(opts.length>1) return {md:`🤔 Hmm… I pick **${esc(pick(opts))}**!`}; }
+
+  // password
+  if((m = low.match(/(?:make|generate|create|give\s+me|new)\s+(?:me\s+)?(?:a\s+)?(?:(\d+)[\s-]*(?:char(?:acter)?s?|letters?|long)?\s+)?(strong\s+|secure\s+|random\s+)?password/)) || low==='password'){
+    const len = Math.max(8, Math.min(64, parseInt((m&&m[1])||'16')));
+    const sets=['ABCDEFGHJKLMNPQRSTUVWXYZ','abcdefghijkmnopqrstuvwxyz','23456789','!@#$%^&*-_=+?'];
+    const all=sets.join(''); let pw=sets.map(s=>s[randInt(0,s.length-1)]);
+    while(pw.length<len) pw.push(all[randInt(0,all.length-1)]);
+    for(let i=pw.length-1;i>0;i--){ const j=randInt(0,i); [pw[i],pw[j]]=[pw[j],pw[i]]; }
+    const p=pw.join('');
+    return {html:`🔐 Here's a strong ${len}-character password:<pre><code>${esc(p)}</code></pre><div class="btn-row"><button class="mini-btn" data-copy="${esc(p)}">📋 Copy</button><button class="mini-btn" data-cmd="make a ${len} character password">🔄 Another</button></div><small style="color:var(--muted)">Made on your device with secure randomness. Hen doesn't keep it.</small>`}; }
+
+  // magic egg
+  if(/^magic\s*(egg|8\s*ball|eight\s*ball)\b/.test(low)){
+    const q = t.replace(/^(hen[,!:]?\s*)?magic\s*(egg|8\s*ball|eight\s*ball)[,:!]?\s*/i,'');
+    if(!q) return {md:"🥚 Ask the Magic Egg a yes-or-no question! Like: `magic egg will I ace my test?`"};
+    return {md:`🥚 *The Magic Egg wobbles…*\n\n**${pick(EGG)}**`}; }
+
+  // trivia
+  if(/^(trivia|quiz(\s+me)?|play\s+trivia|ask\s+me\s+a\s+question|another\s+(trivia|question))\b/.test(low)){
+    const [q, opts] = pick(TRIVIA); const correct = opts[0]; const shuffled=[...opts].sort(()=>Math.random()-.5);
+    const id = 'tq'+Date.now();
+    return {html:`<span class="tag">🧠 Trivia</span><div><b>${esc(q)}</b></div><div class="btn-row" data-trivia="${id}" data-answer="${esc(correct)}">${shuffled.map(o=>`<button class="mini-btn" data-trivia-opt="${esc(o)}">${esc(o)}</button>`).join('')}</div>`}; }
+
+  // rock paper scissors
+  if(/^(rock\s+paper\s+scissors|rps|play\s+rps)$/.test(low)){ pendingRPS=true; return {html:`✊✋✌️ Let's play! Pick one:<div class="btn-row"><button class="mini-btn" data-cmd="rock">✊ Rock</button><button class="mini-btn" data-cmd="paper">✋ Paper</button><button class="mini-btn" data-cmd="scissors">✌️ Scissors</button></div>`}; }
+  if(/^(rps\s+)?(rock|paper|scissors?)$/.test(low)){
+    const you=low.replace(/^rps\s+/,'').replace(/s$/,'').replace('scissor','scissors'); const opts=['rock','paper','scissors']; const me=opts[randInt(0,2)];
+    const em={rock:'✊',paper:'✋',scissors:'✌️'};
+    const win = (you==='rock'&&me==='scissors')||(you==='paper'&&me==='rock')||(you==='scissors'&&me==='paper');
+    const res = you===me ? "It's a tie! 🤝" : win ? "You win! 🎉" : "I win! 🐔🏆";
+    pendingRPS=false;
+    return {html:`You: ${em[you]} &nbsp; Hen: ${em[me]}<br><b>${res}</b><div class="btn-row"><button class="mini-btn" data-cmd="rock">✊</button><button class="mini-btn" data-cmd="paper">✋</button><button class="mini-btn" data-cmd="scissors">✌️</button></div>`}; }
+
+  // jokes / facts
+  if(/\b(joke|make\s+me\s+laugh|something\s+funny)\b/.test(low)) return {md:pick(JOKES)};
+  if(/\b(chicken|hen)\s+facts?\b|\bfun\s+fact\b|\bhen\s+fact\b/.test(low)) return {md:'🐔 **Fun fact:** '+pick(FACTS)};
+
+  // time & date
+  if(/\bwhat\s*(time|'s\s+the\s+time)|^time\??$|current\s+time/.test(low)) return {md:`🕐 It's **${new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}**.`};
+  if(/\b(what'?s|what\s+is)\s+(the\s+|today'?s\s+)?(date|day)\b|^date\??$|what\s+day\s+is\s+(it|today)/.test(low)) return {md:`📅 Today is **${new Date().toLocaleDateString([], {weekday:'long', year:'numeric', month:'long', day:'numeric'})}**.`};
+  if((m = low.match(/how\s+many\s+days\s+(?:until|till|til|to)\s+(christmas|halloween|new\s+year'?s?|valentine'?s?(?:\s+day)?|summer)/))){
+    const now=new Date(); const y=now.getFullYear();
+    const map={christmas:[11,25],halloween:[9,31],'new year':[0,1],valentine:[1,14],summer:[5,21]};
+    const key=Object.keys(map).find(k=>m[1].startsWith(k.split(' ')[0])); let [mo,d]=map[key];
+    let target=new Date(y,mo,d); if(target<new Date(y,now.getMonth(),now.getDate())) target=new Date(y+1,mo,d);
+    const days=Math.round((target-new Date(y,now.getMonth(),now.getDate()))/86400000);
+    return {md: days===0 ? `🎉 It's today!` : `📅 **${days} day${days===1?'':'s'}** until ${m[1].replace(/'?s$/,'').replace(/^\w/,c=>c.toUpperCase())}!`}; }
+
+  // text tools
+  if((m = t.match(/^(?:word\s*count|count\s+(?:the\s+)?words)\s*(?:of|in|for)?\s*:?\s*([\s\S]+)/i))){
+    const s=m[1]; const words=(s.match(/\S+/g)||[]).length; const sentences=(s.match(/[^.!?]+[.!?]+/g)||[]).length||(s.trim()?1:0);
+    return {md:`🔤 **${words}** words · **${s.length}** characters · **${sentences}** sentence${sentences===1?'':'s'} · about **${Math.max(1,Math.round(words/200))} min** to read`}; }
+  if((m = t.match(/^(uppercase|upper\s*case|caps)\s*:?\s+([\s\S]+)/i))) return {md:'```\n'+m[2].toUpperCase()+'\n```'};
+  if((m = t.match(/^(lowercase|lower\s*case)\s*:?\s+([\s\S]+)/i))) return {md:'```\n'+m[2].toLowerCase()+'\n```'};
+  if((m = t.match(/^(title\s*case)\s*:?\s+([\s\S]+)/i))) return {md:'```\n'+m[2].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+'\n```'};
+  if((m = t.match(/^reverse\s*:?\s+([\s\S]+)/i))) return {md:'🔁 '+[...m[1]].reverse().join('')};
+
+  // conversion
+  const conv = tryConvert(t); if(conv) return {md:conv};
+
+  // math
+  const sol = solveMath(t);
+  if(sol) return {html:`<span class="tag">🧮 Math</span>${md(sol.steps.map((s,i)=>(sol.steps.length>2?`${i+1}. `:'')+s).join('\n'))}<div style="margin-top:6px">Answer: <span class="answer">${esc(sol.answer)}</span></div>`};
+  return null;
+}
+function offlineChat(text){
+  for(const [re, fn] of SMALLTALK){ const m = text.match(re); if(m) return fn(m); }
+  if(/\?$/.test(text.trim()) && /^(will|should|is|am|are|can|do|does|did)\b/i.test(text.trim())) return `I'm not sure! 🐔 For open questions like that, switch me to **Online AI** mode (top right). Or ask the **Magic Egg**: \`magic egg ${text.trim()}\``;
+  return pick([
+    "Hmm, that's outside what my offline brain knows. 🐔 Switch to **Online AI** (top right) and I'll put on my glasses 🤓 to tackle it. Or type **help** to see what I can do offline!",
+    "I'm in **Offline** mode right now, so I only know my built-in skills. Try **help** for the list, or switch to **Online AI** for open questions. 🤓",
+    "Bawk? 🐔 I didn't catch that one offline. Flip the switch to **Online AI** and I'll use my real AI brain, or type **help**."
+  ]);
+}
+
+/* =========================================================
+   ONLINE AI ENGINE (WebLLM on WebGPU → Transformers.js on WASM)
+   ========================================================= */
+const MODELS = {
+  fast:     { label:'🐣 Chick: fastest (~350 MB)',            id:'Qwen2.5-0.5B-Instruct' },
+  balanced: { label:'🐔 Hen: balanced (~800 MB)',             id:'Llama-3.2-1B-Instruct' },
+  smart:    { label:'🐓 Rooster: smarter (~1.1 GB)',          id:'Qwen2.5-1.5B-Instruct' },
+  smartest: { label:'🥚 Golden Egg: smartest (~2 GB, strong device)', id:'Llama-3.2-3B-Instruct' }
+};
+const FALLBACK_MODEL = 'onnx-community/Qwen2.5-0.5B-Instruct';
+const ai = { engine:null, kind:null, loading:false, loadedKey:null, busy:false, stop:false, tf:null };
+const SYSTEM_PROMPT = `You are Hen, a friendly, upbeat AI assistant whose mascot is an 8-bit cartoon chicken. You run privately on the user's own device. Your users are a group of friends who are probably teenagers.
+Rules:
+- Be helpful, clear and accurate. Keep answers concise unless asked for detail. Use simple markdown (bold, lists, code blocks).
+- If you are not sure about something, say so instead of making it up.
+- Never produce sexual content, hateful content, instructions for weapons, drugs, self-harm, hacking or cheating on someone's accounts. Politely refuse and suggest something else.
+- If someone seems upset or mentions hurting themselves, be kind and encourage them to talk to a trusted adult, and mention they can call or text 988 in the US.
+- You can sprinkle in a light chicken pun now and then, but don't overdo it.`;
+
+async function hasWebGPU(){
+  try{ if(!navigator.gpu) return null; const a = await navigator.gpu.requestAdapter(); return a; }catch(e){ return null; }
+}
+async function loadAI(onProgress){
+  if(ai.engine && ai.loadedKey===settings.model) return true;
+  if(ai.loading) return false;
+  ai.loading = true;
+  try{
+    if(ai.engine && ai.kind==='webllm'){ try{ await ai.engine.unload(); }catch(e){} }
+    ai.engine=null;
+    const adapter = await hasWebGPU();
+    if(adapter){
+      try{
+        onProgress(0, 'Loading the AI engine…');
+        const webllm = await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2/+esm');
+        const q = adapter.features && adapter.features.has('shader-f16') ? 'q4f16_1' : 'q4f32_1';
+        const id = `${MODELS[settings.model].id}-${q}-MLC`;
+        ai.engine = await webllm.CreateMLCEngine(id, { initProgressCallback: r => onProgress(r.progress||0, r.text||'Downloading…') });
+        ai.kind='webllm'; ai.loadedKey=settings.model; return true;
+      }catch(err){ console.warn('WebGPU path failed, falling back to WASM', err); onProgress(0, 'Graphics chip AI failed. Trying the compatible engine…'); }
+    }
+    onProgress(0, 'Loading the compatible AI engine (slower, works on most devices)…');
+    const tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+    ai.tf = tf;
+    const files = {};
+    const gen = await tf.pipeline('text-generation', FALLBACK_MODEL, { dtype:'q4', device:'wasm',
+      progress_callback: p => { if(p.status==='progress' && p.total){ files[p.file]=[p.loaded,p.total];
+        const L=Object.values(files).reduce((a,b)=>a+b[0],0), T=Object.values(files).reduce((a,b)=>a+b[1],0);
+        onProgress(L/T, `Downloading brain… ${(L/1e6).toFixed(0)} / ${(T/1e6).toFixed(0)} MB`); } } });
+    ai.engine = gen; ai.kind='wasm'; ai.loadedKey=settings.model; return true;
+  }catch(err){
+    console.error(err); ai.engine=null; throw err;
+  }finally{ ai.loading=false; }
+}
+async function aiGenerate(messages, onToken, opts={}){
+  ai.busy = true; ai.stop = false; let out='';
+  try{
+    if(ai.kind==='webllm'){
+      const chunks = await ai.engine.chat.completions.create({ messages, stream:true, temperature: opts.temperature ?? .6, max_tokens: opts.max ?? 900 });
+      for await (const c of chunks){
+        if(ai.stop){ try{ ai.engine.interruptGenerate(); }catch(e){} break; }
+        const d = c.choices[0]?.delta?.content || ''; if(d){ out+=d; if(onToken(out)===false){ ai.stop=true; } }
+      }
+    } else {
+      const { TextStreamer, InterruptableStoppingCriteria } = ai.tf;
+      const stopper = InterruptableStoppingCriteria ? new InterruptableStoppingCriteria() : null;
+      const streamer = new TextStreamer(ai.engine.tokenizer, { skip_prompt:true, skip_special_tokens:true,
+        callback_function: txt => { out+=txt; if(onToken(out)===false || ai.stop){ ai.stop=true; stopper && stopper.interrupt(); } } });
+      await ai.engine(messages, { max_new_tokens: opts.max ?? 600, do_sample:false, streamer, ...(stopper?{stopping_criteria:stopper}:{}) });
+    }
+  } finally { ai.busy=false; }
+  return out.trim();
+}
+
+/* =========================================================
+   FILE READING (txt, docx, images)
+   ========================================================= */
+async function readDocx(file){
+  const buf = new Uint8Array(await file.arrayBuffer()); const dv = new DataView(buf.buffer);
+  let eocd=-1; for(let i=buf.length-22;i>=Math.max(0,buf.length-65558);i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw Error('Not a valid .docx file');
+  const count=dv.getUint16(eocd+10,true); let p=dv.getUint32(eocd+16,true);
+  for(let n=0;n<count;n++){
+    const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true), nlen=dv.getUint16(p+28,true), elen=dv.getUint16(p+30,true), clen=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(buf.subarray(p+46,p+46+nlen));
+    if(name==='word/document.xml'){
+      const lnl=dv.getUint16(off+26,true), lel=dv.getUint16(off+28,true); const data=buf.subarray(off+30+lnl+lel, off+30+lnl+lel+csize);
+      let xml;
+      if(method===0) xml=new TextDecoder().decode(data);
+      else { if(typeof DecompressionStream==='undefined') throw Error('This browser can\'t open Word files. Try copy & paste.');
+        const ds=new DecompressionStream('deflate-raw'); xml=await new Response(new Blob([data]).stream().pipeThrough(ds)).text(); }
+      return xml.replace(/<w:tab\/>/g,'\t').replace(/<\/w:p>/g,'\n').replace(/<w:br[^>]*\/>/g,'\n').replace(/<[^>]+>/g,'')
+        .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&').replace(/\n{3,}/g,'\n\n').trim();
+    }
+    p += 46+nlen+elen+clen;
+  }
+  throw Error('Could not find text in that Word file');
+}
+let tesseractLoading=null;
+function loadTesseract(){
+  if(window.Tesseract) return Promise.resolve();
+  if(tesseractLoading) return tesseractLoading;
+  tesseractLoading = new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; s.onload=res; s.onerror=()=>{ tesseractLoading=null; rej(Error('Could not download the photo reader. Check your internet.')); }; document.head.appendChild(s); });
+  return tesseractLoading;
+}
+async function readImageText(file, onProgress){
+  await loadTesseract();
+  const { data } = await Tesseract.recognize(file, 'eng', { logger: m => { if(m.status==='recognizing text') onProgress(m.progress); } });
+  return data.text.trim();
+}
+
+/* =========================================================
+   UI: MESSAGES
+   ========================================================= */
+const chatEl = document.getElementById('chat');
+let history = settings.saveChat ? store.get('chat', []) : [];   // [{role:'user'|'hen', html, text}]
+let aiContext = [];
+function saveHistory(){ if(settings.saveChat) store.set('chat', history.slice(-80).map(h=>({...h, html:h.html.replace(/<img src="data:[^"]+"[^>]*>/g,'🖼️ ')}))); }
+function scrollDown(){ chatEl.scrollTop = chatEl.scrollHeight; }
+function addMsg(role, html, {save=true, text=''}={}){
+  const wrap = document.createElement('div'); wrap.className = 'msg '+role;
+  if(role==='hen'){ const av=document.createElement('div'); av.className='avatar'; av.innerHTML=chickenSVG(settings.mode==='online'); wrap.appendChild(av); }
+  const b = document.createElement('div'); b.className='bubble'; b.innerHTML = html; wrap.appendChild(b);
+  chatEl.appendChild(wrap); scrollDown();
+  const entry = {role, html, text};
+  if(save){ history.push(entry); saveHistory(); }
+  return { el:b, entry, set(h){ b.innerHTML=h; entry.html=h; saveHistory(); scrollDown(); } };
+}
+function typingHTML(){ return '<span class="typing"><span></span><span></span><span></span></span>'; }
+function henSays(content, isHTML=false, save=true){ hopLogo(); cluck(); return addMsg('hen', isHTML?content:md(content), {text: isHTML ? '' : content, save}); }
+function welcome(){
+  addMsg('hen', md(`**Hey, I'm Hen!** 🐔 Your private AI sidekick. I run right here on your device.
+
+- **Offline mode:** quick built-in skills, no internet needed
+- **Online AI:** I put on my glasses 🤓 and use a real AI brain
+
+Pick a tab above or just start typing!`) + `<div class="btn-row">
+<button class="mini-btn" data-cmd="help">❓ What can you do?</button>
+<button class="mini-btn" data-cmd="2x + 5 = 17">🧮 Solve 2x + 5 = 17</button>
+<button class="mini-btn" data-cmd="trivia">🧠 Trivia</button>
+<button class="mini-btn" data-cmd="tell me a joke">😂 Joke</button></div>`, {save:false});
+}
+
+/* sounds */
+let audioCtx=null;
+function tone(freq, dur, when=0, type='square', vol=.05){
+  if(!settings.sounds) return;
+  try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type=type; o.frequency.value=freq;
+    const t0=audioCtx.currentTime+when; g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    o.connect(g).connect(audioCtx.destination); o.start(t0); o.stop(t0+dur); }catch(e){}
+}
+function cluck(){ tone(620,.06,0,'square',.025); tone(480,.07,.07,'square',.02); }
+function alarm(){ for(let i=0;i<6;i++){ tone(880,.15,i*.35,'square',.08); tone(1175,.15,i*.35+.16,'square',.08); } try{ navigator.vibrate && navigator.vibrate([300,150,300,150,300]); }catch(e){} }
+
+/* timers */
+function startTimer(secs){
+  if(secs<=0) return henSays("That timer is already done! 😄");
+  if(secs>86400) return henSays("That's a long one! Timers can go up to 24 hours. ⏱️");
+  const end = Date.now()+secs*1000;
+  const label = secs>=3600 ? `${Math.floor(secs/3600)}h ${Math.floor(secs%3600/60)}m` : secs>=60 ? `${Math.floor(secs/60)} min${secs%60?` ${secs%60}s`:''}` : `${secs} sec`;
+  const m = henSays(`<span class="tag">⏱️ Timer · ${label}</span><div class="timer-big">--:--</div><div class="progress"><div></div></div><div class="btn-row"><button class="mini-btn" data-timer-cancel>Cancel</button></div>`, true, false);
+  const big=m.el.querySelector('.timer-big'), bar=m.el.querySelector('.progress div'); let cancelled=false;
+  m.el.querySelector('[data-timer-cancel]').onclick=()=>{ cancelled=true; m.set(`⏱️ Timer (${label}) cancelled.`); };
+  const tick=()=>{
+    if(cancelled) return;
+    const left=Math.max(0, Math.round((end-Date.now())/1000));
+    const h=Math.floor(left/3600), mm=Math.floor(left%3600/60), ss=left%60;
+    big.textContent = (h?h+':'+String(mm).padStart(2,'0'):mm)+':'+String(ss).padStart(2,'0');
+    bar.style.width = (100*(1-left/secs))+'%';
+    if(left<=0){ m.set(`⏰ <b>Time's up!</b> Your ${label} timer is done. 🐔`); alarm(); flashTitle(); return; }
+    setTimeout(tick, 250);
+  };
+  tick();
+}
+function flashTitle(){ let n=0; const iv=setInterval(()=>{ document.title = n%2 ? 'Hen AI' : '⏰ Time\'s up!'; if(++n>10){ clearInterval(iv); document.title='Hen AI'; } }, 700); }
+
+/* =========================================================
+   MAIN SEND FLOW
+   ========================================================= */
+let task = 'chat';
+let attachment = null; // {name, kind:'text'|'image', text?, file, url?}
+const input = document.getElementById('input');
+
+async function handleSend(textArg){
+  if(ai.busy){ ai.stop=true; return; }
+  let text = (textArg ?? input.value).trim();
+  const att = textArg===undefined ? attachment : null;
+  if(!text && !att) return;
+  if(textArg===undefined){ input.value=''; autoGrow(); clearAttachment(); }
+  document.getElementById('toolsMenu').classList.remove('show');
+
+  // show user message
+  let userHTML = '';
+  if(att && att.kind==='image') userHTML += `<img src="${att.url}" alt="">`;
+  else if(att) userHTML += `📎 ${esc(att.name)}\n`;
+  userHTML += esc(text);
+  addMsg('user', userHTML, {text});
+
+  // pull text from attachment
+  let fileText = '';
+  if(att){
+    if(att.kind==='text') fileText = att.text;
+    else if(att.kind==='image'){
+      if(settings.mode!=='online'){ henSays("📷 Reading text from photos needs **Online AI** mode, because it downloads a photo reader the first time. Switch modes (top right) and send it again, or type the problems in. ✍️"); return; }
+      const m = henSays(`📷 Reading your photo…<div class="progress"><div></div></div>`, true);
+      try{ fileText = await readImageText(att.file, p=>{ const d=m.el.querySelector('.progress div'); if(d) d.style.width=(p*100)+'%'; });
+        if(!fileText){ m.set("😕 I couldn't find any text in that photo. Try a clearer, brighter picture, straight on."); return; }
+        m.set(`📷 Here's what I read from your photo:<pre><code>${esc(fileText.slice(0,1500))}${fileText.length>1500?'…':''}</code></pre>`);
+      }catch(e){ m.set(`😕 ${esc(e.message)}`); return; }
+    }
+  }
+  const combined = [text, fileText].filter(Boolean).join('\n\n');
+
+  // SAFETY: input
+  const cat = safetyCheck(combined);
+  if(cat){ henSays(SAFETY_MSG[cat], true); return; }
+  const pw = privacyCheck(combined);
+  if(pw.length) henSays(`<div class="warn">🔒 Heads up: it looks like you shared ${pw.join(' and ')}. Hen runs on your device, so it isn't sent anywhere, but it's smart to never type stuff like that into chats or apps.</div>`, true);
+
+  if(task==='fix') return doFix(combined);
+  if(task==='homework') return doHomework(combined);
+  return doChat(combined);
+}
+
+async function doChat(text){
+  const tool = runTools(text);
+  if(tool){
+    if(tool.timer!==undefined) return startTimer(tool.timer);
+    henSays(tool.html ?? tool.md, !!tool.html);
+    aiContext.push({role:'user',content:text},{role:'assistant',content:(tool.md||'[showed a tool result]').slice(0,400)});
+    return;
+  }
+  if(settings.mode==='online'){
+    if(!ai.engine){ const ok = await ensureAI(); if(!ok){ henSays(offlineChat(text)); return; } }
+    aiContext.push({role:'user', content:text});
+    aiContext = aiContext.slice(-12);
+    const reply = await streamReply([{role:'system',content:SYSTEM_PROMPT}, ...aiContext]);
+    if(reply) aiContext.push({role:'assistant', content:reply});
+    return;
+  }
+  henSays(offlineChat(text));
+}
+
+// stream an AI reply into a new bubble, with live output safety filtering
+async function streamReply(messages, {prefix='', max, temperature}={}){
+  hopLogo();
+  const m = addMsg('hen', prefix + typingHTML());
+  setSendMode(true);
+  let blocked=null, lastRender=0;
+  try{
+    const out = await aiGenerate(messages, txt=>{
+      const c = safetyCheck(txt, OUTPUT_CATS); if(c){ blocked=c; return false; }
+      const now=performance.now(); if(now-lastRender>60){ lastRender=now; m.el.innerHTML = prefix + md(txt) + ' ▍'; scrollDown(); }
+    }, {max, temperature});
+    if(blocked){ m.set(`<div class="safe">🙊 Hen started to say something that goes against its safety rules, so it stopped. Let's try a different question!</div>`); return ''; }
+    m.set(prefix + (out ? md(out) : '<i>(no answer — try asking another way)</i>') + (ai.stop?' <i style="color:var(--muted)">(stopped)</i>':''));
+    return out;
+  }catch(e){
+    console.error(e); m.set(`😵 My AI brain hiccuped: ${esc(e.message||String(e))}. Try again, or pick a smaller brain in Settings.`); return '';
+  }finally{ setSendMode(false); }
+}
+
+function doFix(text){
+  if(!text) return henSays("✏️ Paste or type the writing you want fixed, or attach a file with 📎.");
+  if(settings.mode==='online'){
+    return (async()=>{
+      if(!ai.engine){ const ok=await ensureAI(); if(!ok) return offlineFix(text); }
+      const quick = fixWriting(text);
+      const out = await streamReply([
+        {role:'system', content:'You are a careful proofreader. Fix spelling, grammar, punctuation and capitalization in the user\'s text. Keep their meaning, voice and formatting. Do not add new ideas. Reply with ONLY the corrected text and nothing else.'},
+        {role:'user', content: quick.text}
+      ], {prefix:'<span class="tag">✏️ Fixed by AI</span>', max: Math.min(2000, Math.round(text.length/2.5)+200), temperature:.2});
+      if(out) henSays(`<div class="btn-row"><button class="mini-btn" data-copy="${esc(out)}">📋 Copy fixed text</button></div>`, true);
+    })();
+  }
+  offlineFix(text);
+}
+function offlineFix(text){
+  const r = fixWriting(text);
+  const real = r.changes.filter(c=>c[0]!==c[1]);
+  const changesHTML = real.length ? `<details style="margin-top:8px"><summary style="cursor:pointer"><b>${real.length} fix${real.length===1?'':'es'}</b>: tap to see</summary><ul>${real.slice(0,60).map(c=>`<li><del>${esc(c[0])}</del> → <mark>${esc(c[1])}</mark> <small style="color:var(--muted)">(${esc(c[2])})</small></li>`).join('')}</ul></details>` : '';
+  henSays(`<span class="tag">✏️ Fixed</span>${real.length?'':'<p>✅ Looks good! I didn\'t find anything to fix.</p>'}<div style="white-space:pre-wrap">${esc(r.text)}</div>${changesHTML}
+  <div class="btn-row"><button class="mini-btn" data-copy="${esc(r.text)}">📋 Copy</button></div>
+  ${settings.mode!=='online'?'<small style="color:var(--muted)">Offline fixer: catches common mistakes. Switch to Online AI for a deeper grammar check.</small>':''}`, true);
+}
+
+function splitProblems(text){
+  let lines = text.split(/\n+/).map(l=>l.trim()).filter(Boolean);
+  // join numbered/lettered problems; drop headers like "Homework" / "Name:"
+  const probs=[]; let cur=null;
+  for(const l of lines){
+    const m = l.match(/^(?:q(?:uestion)?\s*)?(\d{1,3}|[a-h])\s*[.):\]]\s+(.*)$/i) || l.match(/^(?:q(?:uestion)?\s*)?(\d{1,3}|[a-h])\s*[):\]]\s*(.+)$/i);
+    if(m){ if(cur) probs.push(cur); cur = {num:m[1], text:m[2], explicit:true}; }
+    else if(/^(name|date|period|class|homework|worksheet|directions)\b\s*:?/i.test(l) && l.length<40) continue;
+    else if(cur && cur.explicit && (/:\s*$/.test(cur.text) || (!/[=?]/.test(cur.text) && !/^[\d(\-]/.test(l) && cur.text.length<120))) cur.text += ' ' + l;
+    else { if(cur) probs.push(cur); cur = {num:String(probs.length+1), text:l}; }
+  }
+  if(cur) probs.push(cur);
+  return probs.filter(p=>p.text.trim()).slice(0,30);
+}
+async function doHomework(text){
+  if(!text) return henSays("📚 Paste your homework problems (one per line works best), or attach a file or photo with 📎. I'll solve them step by step so you can learn how!");
+  const probs = splitProblems(text);
+  if(!probs.length) return henSays("I couldn't find any problems in that. Try putting each one on its own line. 📚");
+  const solved = probs.map(p=>({...p, sol: solveMath(p.text) || (tryConvert(p.text) ? {answer: tryConvert(p.text).replace(/\*|📏/g,'').trim(), steps:[]} : null)}));
+  const unsolved = solved.filter(p=>!p.sol);
+  let html = `<span class="tag">📚 Homework · ${probs.length} problem${probs.length>1?'s':''}</span>`;
+  solved.forEach(p=>{
+    html += `<div class="problem"><b>${esc(p.num)}.</b> ${esc(p.text)}`;
+    if(p.sol){ html += (p.sol.steps.length? md(p.sol.steps.map((s,i)=>`${i+1}. ${s}`).join('\n')) : '') + `<div>Answer: <span class="answer">${esc(p.sol.answer)}</span></div>`; }
+    else html += settings.mode==='online' ? `<div style="color:var(--muted)">↓ AI answer below</div>` : `<div style="color:var(--muted)">🤔 My offline brain can only do math & conversions. Switch to <b>Online AI</b> for this one.</div>`;
+    html += `</div>`;
+  });
+  henSays(html, true);
+  if(unsolved.length && settings.mode==='online'){
+    if(!ai.engine){ const ok=await ensureAI(); if(!ok) return; }
+    const list = unsolved.map(p=>`${p.num}. ${p.text}`).join('\n');
+    await streamReply([
+      {role:'system', content: SYSTEM_PROMPT + '\nYou are now a patient tutor. For each homework problem: show short, clear steps, then give the final answer in **bold**. Keep the same numbering. Explain so the student can learn the method.'},
+      {role:'user', content:`Solve these homework problems:\n${list}`}
+    ], {prefix:'<span class="tag">🤓 AI tutor</span>', max:1400, temperature:.3});
+  }
+}
+
+/* =========================================================
+   ONLINE MODE: ensure loaded (with consent card)
+   ========================================================= */
+let consentPromise=null;
+function ensureAI(){
+  if(ai.engine && ai.loadedKey===settings.model) return Promise.resolve(true);
+  if(consentPromise) return consentPromise;
+  consentPromise = new Promise(resolve=>{
+    const label = MODELS[settings.model].label;
+    const m = henSays(`<span class="tag">🤓 Online AI</span><p>To use my real AI brain, I need to download <b>${label}</b> one time. After that it's saved on this device and runs privately. Nothing you type gets sent anywhere.</p>
+      <p style="color:var(--muted);font-size:.85rem">Tip: Wi-Fi is best. Works best in Chrome or Edge. If your device is older, I'll switch to a slower engine that works almost everywhere.</p>
+      <div class="btn-row"><button class="mini-btn primary" data-dl>⬇️ Download &amp; start</button><button class="mini-btn" data-cancel>Not now</button></div>`, true, false);
+    m.el.querySelector('[data-cancel]').onclick=()=>{ m.set('OK! I\'ll keep using my offline skills for now. 🐔'); consentPromise=null; resolve(false); };
+    m.el.querySelector('[data-dl]').onclick=async()=>{
+      m.set(`<span class="tag">🤓 Online AI</span><div id="dlText">Starting…</div><div class="progress"><div></div></div>`);
+      setStatus('wait','Downloading AI brain…');
+      try{
+        await loadAI((p,txt)=>{ const d=m.el.querySelector('.progress div'); if(d) d.style.width=Math.round(p*100)+'%'; const t=m.el.querySelector('#dlText'); if(t) t.textContent = txt.length>110? txt.slice(0,110)+'…' : txt; setStatus('wait',`Downloading AI brain… ${Math.round(p*100)}%`); });
+        m.set(`🤓 <b>Glasses on! My AI brain is ready</b> (${ai.kind==='webllm'?'fast graphics-chip engine':'compatible engine'}). Ask me anything!`);
+        updateStatus(); consentPromise=null; resolve(true);
+      }catch(e){
+        m.set(`😵 I couldn't load the AI brain: <i>${esc(e.message||String(e))}</i><br><br>This usually means no internet, not enough memory, or an older browser. Try a smaller brain in ⚙️ Settings, or use Chrome/Edge. I'll keep using offline skills for now.`);
+        updateStatus(); consentPromise=null; resolve(false);
+      }
+    };
+  });
+  return consentPromise;
+}
+
+/* =========================================================
+   STATUS / MODE / TABS
+   ========================================================= */
+function setStatus(kind, text){ document.getElementById('status').innerHTML = `<span class="dot ${kind}"></span>${esc(text)}`; }
+function updateStatus(){
+  if(settings.mode==='offline') setStatus('', 'Offline mode · runs on your device');
+  else if(ai.engine && ai.loadedKey===settings.model) setStatus('on', ai.kind==='wasm' ? 'Online AI · compatible brain ready' : `Online AI · ${MODELS[settings.model].label.split(':')[0].replace(/^\S+\s/,'')} brain ready`);
+  else setStatus('wait', 'Online AI · brain not loaded yet');
+}
+function setMode(mode, announce=true){
+  settings.mode = mode; saveSettings();
+  document.querySelectorAll('#modeSwitch button').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
+  const btn = document.querySelector(`#modeSwitch button[data-mode="${mode}"]`); const pill=document.getElementById('modePill');
+  pill.style.left = btn.offsetLeft+'px'; pill.style.width = btn.offsetWidth+'px';
+  renderLogo(); updateStatus(); hopLogo();
+  input.placeholder = placeholderFor();
+  if(announce){
+    if(mode==='online'){ cluck(); ensureAI(); }
+    else henSays("👓 Glasses off: back to **Offline** mode. I'll use my built-in skills. No internet needed!");
+  }
+}
+function placeholderFor(){
+  if(task==='fix') return innerWidth<560 ? 'Paste writing to fix…' : 'Paste writing to fix, or attach a file…';
+  if(task==='homework') return innerWidth<560 ? 'Paste problems or attach a photo…' : 'Paste homework problems (one per line) or attach a photo…';
+  return settings.mode==='online' ? 'Ask Hen anything… 🤓' : 'Ask Hen anything…';
+}
+function setTask(t){
+  if(t==='tools'){ document.getElementById('toolsMenu').classList.toggle('show'); return; }
+  task = t;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.task===t));
+  input.placeholder = placeholderFor(); input.focus();
+  const tips = { fix:"✏️ **Fix My Writing** is on. Paste your text or attach a file (.txt or .docx), and I'll clean up the spelling, grammar and punctuation.",
+    homework:"📚 **Homework Helper** is on. Paste your problems (one per line works best) or attach a file or photo. I'll solve each one **step by step** so you can see how it's done.",
+    chat:"💬 Back to regular chat!" };
+  henSays(tips[t]);
+}
+function setSendMode(stop){
+  document.getElementById('sendIcon').innerHTML = stop ? '<rect x="6" y="6" width="12" height="12" rx="2"/>' : '<path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/>';
+  document.getElementById('send').setAttribute('aria-label', stop?'Stop':'Send');
+}
+
+/* =========================================================
+   ATTACHMENTS
+   ========================================================= */
+function clearAttachment(){ attachment=null; document.getElementById('attachChip').classList.remove('show'); document.getElementById('fileInput').value=''; }
+document.getElementById('attachBtn').onclick = ()=> document.getElementById('fileInput').click();
+document.getElementById('attachClear').onclick = clearAttachment;
+document.getElementById('fileInput').onchange = async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  if(f.size > 15*1024*1024){ henSays("That file is too big (max 15 MB). 🐔"); return; }
+  const chip=document.getElementById('attachChip'), name=document.getElementById('attachName');
+  try{
+    if(f.type.startsWith('image/')){
+      const url = await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(f); });
+      attachment = {name:f.name, kind:'image', file:f, url};
+      name.innerHTML = `<img src="${url}" alt=""> ${esc(f.name)}`;
+    } else if(/\.docx$/i.test(f.name)){
+      attachment = {name:f.name, kind:'text', text: await readDocx(f)}; name.textContent = '📄 '+f.name;
+    } else if(/\.pdf$/i.test(f.name)){
+      henSays("📄 I can't open PDFs yet. Copy the text and paste it in, or take a screenshot and attach that instead!"); return;
+    } else {
+      let txt = await f.text(); if(/\.html?$/i.test(f.name)) txt = txt.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ');
+      if(/\.rtf$/i.test(f.name)) txt = txt.replace(/\\par[d]?/g,'\n').replace(/\{\\[^{}]*\}|\\[a-z]+-?\d* ?|[{}]/g,'');
+      attachment = {name:f.name, kind:'text', text: txt.slice(0,20000)}; name.textContent = '📄 '+f.name;
+    }
+    chip.classList.add('show');
+    if(task==='chat') { setTask(attachment.kind==='image'?'homework':'fix'); }
+    input.focus();
+  }catch(err){ henSays('😕 '+esc(err.message), true); }
+};
+
+/* =========================================================
+   SETTINGS UI
+   ========================================================= */
+const SWATCHES = ['#ff8a3d','#ff4d6d','#c86bff','#6c7bff','#2fb8ff','#22d3a6','#a3e635','#ffd23f'];
+function applyTheme(){
+  const dark = settings.theme==='dark' || (settings.theme==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.body.classList.toggle('light', !dark);
+  const root = document.documentElement.style; const [h,s,l] = hexToHsl(settings.accent);
+  root.setProperty('--accent', settings.accent);
+  root.setProperty('--accent-2', hsl(h+25, s, Math.min(80,l+10)));
+  root.setProperty('--accent-ink', luminance(settings.accent) > 60 || (h>40&&h<200&&l>45) ? '#15120a' : '#ffffff');
+  document.querySelector('meta[name=theme-color]').content = dark ? '#0f0f1a' : '#f4f4fa';
+  document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('active', b.dataset.theme===settings.theme));
+  document.querySelectorAll('.swatch').forEach(b=>b.classList.toggle('active', b.dataset.c===settings.accent));
+}
+function buildSettings(){
+  const sw = document.getElementById('swatches');
+  sw.innerHTML = SWATCHES.map(c=>`<button class="swatch" data-c="${c}" style="background:${c}" aria-label="Accent ${c}"></button>`).join('') +
+    `<label title="Pick any color" style="display:flex;align-items:center;gap:6px;font-size:.85rem">🎨<input type="color" id="customColor" value="${settings.accent}"></label>`;
+  sw.onclick = e=>{ const c=e.target.dataset&&e.target.dataset.c; if(c){ settings.accent=c; document.getElementById('customColor').value=c; saveSettings(); applyTheme(); } };
+  document.getElementById('customColor').oninput = e=>{ settings.accent=e.target.value; saveSettings(); applyTheme(); };
+  document.getElementById('themeSeg').onclick = e=>{ const t=e.target.closest('button'); if(t){ settings.theme=t.dataset.theme; saveSettings(); applyTheme(); } };
+  const grid = document.getElementById('bgGrid');
+  const prev = { lava:'radial-gradient(circle at 30% 30%,#ff8a3d,transparent 60%),radial-gradient(circle at 70% 70%,#c86bff,transparent 60%),#1a1020',
+    aurora:'linear-gradient(170deg,#0c1a2a 20%,#22d3a6 45%,#6c7bff 60%,#0c1a2a 85%)', liquid:'radial-gradient(circle at 20% 70%,#2fb8ff,transparent 55%),radial-gradient(circle at 80% 30%,#ff4d6d,transparent 55%),#101020',
+    waves:'linear-gradient(180deg,#101828 45%,#2fb8ff 46%,#6c7bff 70%,#c86bff)', bubbles:'radial-gradient(circle at 30% 60%,rgba(255,255,255,.6) 6%,transparent 7%),radial-gradient(circle at 70% 30%,rgba(255,255,255,.5) 9%,transparent 10%),linear-gradient(135deg,#1a2a4a,#3a1a4a)',
+    stars:'radial-gradient(circle at 20% 30%,#fff 1.5px,transparent 2px),radial-gradient(circle at 60% 60%,#fff 1.5px,transparent 2px),radial-gradient(circle at 80% 20%,#fff 1.5px,transparent 2px),#0b0b18' };
+  grid.innerHTML = Object.entries(BG_TYPES).map(([k,v])=>`<button class="bg-tile" data-bg="${k}"><i style="background:${prev[k]}"></i><span>${v.name}</span></button>`).join('');
+  grid.onclick = e=>{ const t=e.target.closest('.bg-tile'); if(!t) return; settings.bg=t.dataset.bg; saveSettings(); markBg(); bg.resize(); };
+  const sp=document.getElementById('speed'); sp.value=settings.speed; sp.oninput=()=>{ settings.speed=+sp.value; saveSettings(); };
+  const hs=document.getElementById('hueSpread'); hs.value=settings.hueSpread; hs.oninput=()=>{ settings.hueSpread=+hs.value; saveSettings(); };
+  const ms=document.getElementById('modelSelect'); ms.innerHTML = Object.entries(MODELS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join(''); ms.value=settings.model;
+  ms.onchange=()=>{ settings.model=ms.value; saveSettings(); updateStatus(); if(settings.mode==='online'){ closeSettings(); henSays(`🧠 Switched to **${MODELS[settings.model].label}**. I'll load it the next time you ask me something.`); } };
+  const sc=document.getElementById('saveChat'); sc.checked=settings.saveChat; sc.onchange=()=>{ settings.saveChat=sc.checked; saveSettings(); if(!sc.checked) store.del('chat'); else saveHistory(); };
+  const so=document.getElementById('sounds'); so.checked=settings.sounds; so.onchange=()=>{ settings.sounds=so.checked; saveSettings(); cluck(); };
+  document.getElementById('clearChat').onclick=()=>{ history=[]; aiContext=[]; store.del('chat'); chatEl.innerHTML=''; welcome(); closeSettings(); };
+  document.getElementById('clearNotes').onclick=()=>{ notes=[]; saveNotes(); closeSettings(); henSays('🗒️ All notes deleted.'); };
+  document.getElementById('clearModels').onclick=async()=>{
+    let n=0; try{ for(const k of await caches.keys()) if(/webllm|transformers|tvmjs|mlc/i.test(k)){ await caches.delete(k); n++; } }catch(e){}
+    try{ const dbs = indexedDB.databases ? await indexedDB.databases() : []; for(const d of dbs) if(/webllm|tvm|mlc/i.test(d.name||'')) indexedDB.deleteDatabase(d.name); }catch(e){}
+    ai.engine=null; ai.loadedKey=null; updateStatus(); closeSettings(); henSays(n?'🗑️ Deleted downloaded AI brains. That frees up space on your device.':'🗑️ No downloaded AI brains found. Nothing to delete!');
+  };
+  markBg();
+}
+function markBg(){ document.querySelectorAll('.bg-tile').forEach(b=>b.classList.toggle('active', b.dataset.bg===settings.bg)); }
+function openSettings(){ document.getElementById('settings').classList.add('show'); document.getElementById('scrim').classList.add('show'); }
+function closeSettings(){ document.getElementById('settings').classList.remove('show'); document.getElementById('scrim').classList.remove('show'); }
+
+/* =========================================================
+   EVENTS
+   ========================================================= */
+function autoGrow(){ input.style.height='auto'; input.style.height=Math.min(180,input.scrollHeight)+'px'; }
+input.addEventListener('input', autoGrow);
+const coarse = matchMedia('(pointer:coarse)').matches;
+input.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey && !coarse){ e.preventDefault(); handleSend(); } });
+document.getElementById('send').onclick = ()=>handleSend();
+document.getElementById('modeSwitch').onclick = e=>{ const b=e.target.closest('button'); if(b && b.dataset.mode!==settings.mode) setMode(b.dataset.mode); };
+document.getElementById('tabs').onclick = e=>{ const b=e.target.closest('.tab'); if(b) setTask(b.dataset.task); };
+document.getElementById('openSettings').onclick = openSettings;
+document.getElementById('closeSettings').onclick = closeSettings;
+document.getElementById('scrim').onclick = closeSettings;
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeSettings(); document.getElementById('toolsMenu').classList.remove('show'); } });
+document.addEventListener('click', e=>{
+  const tm=document.getElementById('toolsMenu');
+  if(tm.classList.contains('show') && !e.target.closest('#toolsMenu') && !e.target.closest('[data-task="tools"]')) tm.classList.remove('show');
+});
+// delegated clicks inside the chat & tools menu
+document.addEventListener('click', e=>{
+  const cmd = e.target.closest('[data-cmd]');
+  if(cmd){ const prevTask=task; task='chat'; document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.task==='chat')); handleSend(cmd.dataset.cmd); if(prevTask!=='chat') input.placeholder=placeholderFor(); return; }
+  const cp = e.target.closest('[data-copy]');
+  if(cp){ const txt=cp.dataset.copy; (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).catch(()=>{ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(_){} ta.remove(); });
+    const o=cp.textContent; cp.textContent='✅ Copied!'; setTimeout(()=>cp.textContent=o,1500); return; }
+  const opt = e.target.closest('[data-trivia-opt]');
+  if(opt){ const row=opt.parentElement; if(row.dataset.done) return; row.dataset.done=1; const ans=row.dataset.answer; const ok=opt.dataset.triviaOpt===ans;
+    row.querySelectorAll('button').forEach(b=>{ b.disabled=true; if(b.dataset.triviaOpt===ans) b.classList.add('primary'); });
+    henSays(ok ? pick(['✅ Correct! You\'re egg-ceptional! 🥚','✅ Nailed it! 🎉','✅ Yes! Big brain energy 🧠']) + '<div class="btn-row"><button class="mini-btn" data-cmd="trivia">Next question →</button></div>'
+               : `❌ Not quite. The answer is <b>${esc(ans)}</b>.<div class="btn-row"><button class="mini-btn" data-cmd="trivia">Try another →</button></div>`, true); return; }
+  const nt = e.target.closest('[data-note-toggle]');
+  if(nt){ const i=+nt.dataset.noteToggle; if(notes[i]){ notes[i].done=nt.checked; saveNotes(); nt.closest('li').classList.toggle('done', nt.checked); } return; }
+  const nd = e.target.closest('[data-note-del]');
+  if(nd){ const i=+nd.dataset.noteDel; if(notes[i]){ notes.splice(i,1); saveNotes(); const b=nd.closest('.bubble'); b.innerHTML=notesHTML(); } return; }
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', ()=>{ if(settings.theme==='auto') applyTheme(); });
+addEventListener('resize', ()=>{ const btn=document.querySelector(`#modeSwitch button[data-mode="${settings.mode}"]`), pill=document.getElementById('modePill'); pill.style.left=btn.offsetLeft+'px'; pill.style.width=btn.offsetWidth+'px'; });
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+applyTheme(); buildSettings(); bg.init(); renderLogo();
+if(history.length){ history.forEach(h=>{ const w=addMsg(h.role, h.html, {save:false}); }); scrollDown(); }
+else welcome();
+// Re-enable live widgets restored from history that can't run anymore (timers etc.) – leave as static.
+setMode(settings.mode==='online'?'online':'offline', false);
+if(settings.mode==='online') updateStatus();
+// expose for testing
+window.__hen = { solveMath, fixWriting, tryConvert, runTools, safetyCheck, privacyCheck, splitProblems, md };
+</script>
+</body>
+</html>
